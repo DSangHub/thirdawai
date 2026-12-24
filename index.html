@@ -1,0 +1,2372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>thirdawai.com — Take a third away. Save tomorrow's lunch.</title>
+  <meta name="description" content="AI meal planning and restaurant portion advice powered by Gemini AI and USDA Dietary Guidelines. Take a third away instead of throwing food out." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --background: #faf8f4;
+      --content: #f2eee6;
+      --card: #ffffff;
+      --card-border: #e6dfd3;
+      --border: #ddd5c7;
+      --foreground: #1e241f;
+      --muted-foreground: #5e665c;
+      --primary: #c46a3a;
+      --primary-foreground: #ffffff;
+      --secondary: #f2eee6;
+      --secondary-foreground: #1e241f;
+      --success: #2f7d55;
+      --warning: #b7791f;
+      --error: #c24136;
+      --link: #2f7d55;
+      --code-foreground: #9b4821;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #141714;
+        --content: #1d211d;
+        --card: #222722;
+        --card-border: #303730;
+        --border: #374037;
+        --foreground: #f2efe9;
+        --muted-foreground: #a5aea2;
+        --primary: #e0824f;
+        --primary-foreground: #16110d;
+        --secondary: #2a302a;
+        --secondary-foreground: #f2efe9;
+        --success: #4caf7b;
+        --warning: #e0a542;
+        --error: #e06a60;
+        --link: #66c493;
+        --code-foreground: #f0a177;
+      }
+    }
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--foreground);
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .fade-in {
+      animation: fadeIn 0.28s ease-out both;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .slice-group {
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+    }
+    .meter-fill {
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tab-btn {
+      position: relative;
+      transition: color 0.18s ease, background-color 0.18s ease;
+    }
+    .tab-btn.active {
+      background: var(--card);
+      color: var(--foreground);
+      border-color: var(--border);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      transition: filter 0.15s ease, transform 0.12s ease;
+    }
+    .btn-primary:hover { filter: brightness(1.06); }
+    .btn-primary:active { transform: scale(0.985); }
+    .btn-secondary {
+      background: var(--secondary);
+      color: var(--secondary-foreground);
+      border: 1px solid var(--border);
+      transition: filter 0.15s ease, transform 0.12s ease;
+    }
+    .btn-secondary:hover { filter: brightness(0.97); }
+    .btn-secondary:active { transform: scale(0.985); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+    .soft-panel {
+      background: var(--content);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+    }
+    input, select, textarea {
+      background: var(--background);
+      color: var(--foreground);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 22%, transparent);
+    }
+    .badge-success {
+      background: color-mix(in srgb, var(--success) 15%, transparent);
+      color: var(--success);
+      border: 1px solid color-mix(in srgb, var(--success) 32%, transparent);
+    }
+    .badge-warning {
+      background: color-mix(in srgb, var(--warning) 16%, transparent);
+      color: var(--warning);
+      border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent);
+    }
+    .badge-primary {
+      background: color-mix(in srgb, var(--primary) 14%, transparent);
+      color: var(--primary);
+      border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+    }
+    .badge-error {
+      background: color-mix(in srgb, var(--error) 14%, transparent);
+      color: var(--error);
+      border: 1px solid color-mix(in srgb, var(--error) 32%, transparent);
+    }
+    .pulse-ring {
+      animation: pulseRing 1.4s ease-in-out infinite;
+    }
+    @keyframes pulseRing {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.06); opacity: 0.72; }
+    }
+    .drop-active {
+      border-color: var(--primary) !important;
+      background: color-mix(in srgb, var(--primary) 7%, transparent) !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <!-- Sticky Top App Bar -->
+  <header class="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--background)]/92 backdrop-blur-md">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6">
+      <div class="flex items-center justify-between gap-3 py-3">
+        <!-- Brand -->
+        <button id="brandBtn" class="flex items-center gap-2.5 text-left group shrink-0">
+          <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true" class="shrink-0">
+            <circle cx="17" cy="19" r="12" fill="var(--card)" stroke="var(--border)" stroke-width="1.5"/>
+            <!-- 2/3 plate eaten now -->
+            <path d="M17 19 L17 7 A12 12 0 1 0 27.39 25 Z" fill="var(--primary)" opacity="0.88"/>
+            <!-- 1/3 lifted away (thirdawai) -->
+            <g transform="translate(2.5,-2)">
+              <path d="M17 19 L27.39 25 A12 12 0 0 0 17 7 Z" fill="var(--success)" opacity="0.92"/>
+            </g>
+            <circle cx="17" cy="19" r="3" fill="var(--background)"/>
+          </svg>
+          <div>
+            <div class="text-base font-bold tracking-tight leading-none text-[var(--foreground)]">
+              third<span style="color: var(--success)">awai</span><span class="text-xs font-medium text-[var(--muted-foreground)]">.com</span>
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)] leading-tight mt-0.5 hidden sm:block">Take a third away. Save tomorrow's lunch.</div>
+          </div>
+        </button>
+
+        <!-- Right Controls -->
+        <div class="flex items-center gap-2 min-w-0">
+          <button id="openSettingsBtn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-90 transition shrink-0">
+            <span id="aiStatusDot" class="w-2 h-2 rounded-full" style="background: var(--warning)"></span>
+            <span id="aiStatusLabel" class="truncate max-w-[115px] sm:max-w-none">Demo Preview</span>
+          </button>
+          <button id="quickSnapHeaderBtn" class="btn-primary px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 hidden sm:inline-flex items-center gap-1.5">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+            Snap Meal
+          </button>
+        </div>
+      </div>
+
+      <!-- Horizontal Scrollable Nav Tabs -->
+      <nav aria-label="Primary navigation" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2.5">
+        <button data-tab="today" class="tab-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]">Today</button>
+        <button data-tab="snap" class="tab-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]">Snap &amp; Ask Gemini</button>
+        <button data-tab="log" class="tab-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+          Meals &amp; Lunchbox <span id="lunchboxBadge" class="ml-1 px-1.5 py-0.5 rounded-full text-[11px] tabular" style="background: color-mix(in srgb, var(--success) 18%, transparent); color: var(--success);">0</span>
+        </button>
+        <button data-tab="plan" class="tab-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]">AI Meal Plan</button>
+        <button data-tab="profile" class="tab-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]">Profile &amp; Chart</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main id="appMain" class="max-w-5xl mx-auto px-4 sm:px-6 py-5 sm:py-6 pb-16 space-y-5"></main>
+
+  <!-- Settings / Gemini API Modal -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" style="background: rgba(0,0,0,0.48); backdrop-filter: blur(3px);">
+    <div class="card w-full max-w-md p-5 space-y-4 shadow-2xl fade-in">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-[var(--foreground)]">Gemini AI Settings</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Connect your own Gemini API key for live meal-photo vision analysis and custom AI meal planning.</p>
+        </div>
+        <button id="closeSettingsBtn" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] p-1 rounded-lg text-sm font-semibold" aria-label="Close settings">✕</button>
+      </div>
+
+      <div class="space-y-2">
+        <label for="geminiKeyInput" class="block text-xs font-semibold text-[var(--foreground)]">Gemini API Key <span class="font-normal text-[var(--muted-foreground)]">(optional, stored in this browser)</span></label>
+        <input id="geminiKeyInput" type="password" placeholder="AIza..." class="w-full px-3 py-2 text-sm" autocomplete="off" />
+        <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+          Calls <code class="px-1 py-0.5 rounded bg-[var(--content)] text-[var(--code-foreground)]">gemini-2.5-flash</code> directly from your browser with your USDA profile and today's meal log. Without a key, thirdawai runs its built-in smart USDA preview engine so you can test every workflow right away.
+        </p>
+      </div>
+
+      <div class="soft-panel p-3 text-xs text-[var(--muted-foreground)] space-y-1">
+        <div class="font-semibold text-[var(--foreground)]">Privacy &amp; guidance note</div>
+        <p>Your profile, meals, photos, and optional key stay in your browser's local storage. thirdawai offers educational portion guidance based on USDA 2020–2025 Dietary Guidelines and is not medical advice.</p>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <button id="resetDemoBtn" class="text-xs font-medium px-3 py-2 rounded-lg border border-[var(--border)] text-[var(--error)] hover:bg-[var(--content)] transition">Reset demo data</button>
+        <div class="flex items-center gap-2">
+          <button id="clearKeyBtn" class="btn-secondary text-xs font-medium px-3 py-2 rounded-lg">Use Demo Mode</button>
+          <button id="saveKeyBtn" class="btn-primary text-xs font-semibold px-4 py-2 rounded-lg">Save Settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-200 px-4 py-2.5 rounded-full text-xs font-semibold shadow-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] flex items-center gap-2">
+    <span id="toastDot" class="w-2 h-2 rounded-full" style="background: var(--success)"></span>
+    <span id="toastText"></span>
+  </div>
+
+  <!-- Manual Add Meal Modal -->
+  <div id="addMealModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" style="background: rgba(0,0,0,0.48); backdrop-filter: blur(3px);">
+    <div class="card w-full max-w-md p-5 space-y-4 shadow-2xl fade-in max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-[var(--foreground)]">Log a Meal</h2>
+        <button id="closeAddMealBtn" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] p-1 rounded-lg text-sm font-semibold" aria-label="Close">✕</button>
+      </div>
+      <div class="space-y-2">
+        <div class="text-xs font-semibold text-[var(--muted-foreground)]">Quick add common meals</div>
+        <div id="quickAddChips" class="flex flex-wrap gap-1.5"></div>
+      </div>
+      <form id="manualMealForm" class="space-y-3 border-t border-[var(--border)] pt-3">
+        <div>
+          <label for="mName" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Meal name</label>
+          <input id="mName" type="text" required placeholder="e.g., Chicken burrito bowl" class="w-full px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="mType" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Meal type</label>
+            <select id="mType" class="w-full px-3 py-2 text-sm">
+              <option value="Breakfast">Breakfast</option>
+              <option value="Lunch" selected>Lunch</option>
+              <option value="Dinner">Dinner</option>
+              <option value="Snack">Snack</option>
+            </select>
+          </div>
+          <div>
+            <label for="mCalories" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Calories (kcal)</label>
+            <input id="mCalories" type="number" required min="10" max="4000" value="480" class="w-full px-3 py-2 text-sm tabular" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label for="mProtein" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Protein (g)</label>
+            <input id="mProtein" type="number" min="0" max="200" value="28" class="w-full px-2.5 py-2 text-sm tabular" />
+          </div>
+          <div>
+            <label for="mCarbs" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Carbs (g)</label>
+            <input id="mCarbs" type="number" min="0" max="400" value="46" class="w-full px-2.5 py-2 text-sm tabular" />
+          </div>
+          <div>
+            <label for="mFat" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Fat (g)</label>
+            <input id="mFat" type="number" min="0" max="200" value="18" class="w-full px-2.5 py-2 text-sm tabular" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label for="mFiber" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Fiber (g)</label>
+            <input id="mFiber" type="number" min="0" max="80" value="6" class="w-full px-2.5 py-2 text-sm tabular" />
+          </div>
+          <div>
+            <label for="mSodium" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Sodium (mg)</label>
+            <input id="mSodium" type="number" min="0" max="5000" value="620" class="w-full px-2.5 py-2 text-sm tabular" />
+          </div>
+          <div>
+            <label for="mSatFat" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Sat. fat (g)</label>
+            <input id="mSatFat" type="number" min="0" max="100" value="5" class="w-full px-2.5 py-2 text-sm tabular" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancelAddMealBtn" class="btn-secondary text-xs font-medium px-3.5 py-2 rounded-lg">Cancel</button>
+          <button type="submit" class="btn-primary text-xs font-semibold px-4 py-2 rounded-lg">Add to Today's Log</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // --- Embedded Sample Meal Photography (base64 JPEG injected cleanly) ---
+    const SAMPLE_PHOTOS = { pasta: './assets/pasta.jpg', salmon: './assets/salmon.jpg', burger: './assets/burger.jpg' };
+
+    const SAMPLE_MEALS = [
+      {
+        id: 'pasta',
+        title: 'Fettuccine Bolognese & Garlic Bread',
+        restaurantHint: 'Italian Bistro · Entrée',
+        price: 22.5,
+        weightOz: 17.5,
+        image: SAMPLE_PHOTOS.pasta,
+        calories: 1080,
+        protein: 42,
+        carbs: 112,
+        fat: 48,
+        satFat: 18,
+        fiber: 7,
+        sodium: 1480,
+        addedSugar: 8,
+        summary: 'Generous restaurant serving of egg fettuccine in rich beef-tomato ragù, parmesan, and two slices of toasted garlic bread.',
+        storageTip: 'Ask for the to-go box when the plate arrives and lift one-third into it before your first bite. Reheat tomorrow with 1 tbsp water and a light cover so the pasta stays glossy.',
+        usdaNotes: [
+          'The full plate supplies 64% of the 2,300 mg USDA daily sodium limit in a single sitting.',
+          'Refined pasta plus buttered garlic bread push saturated fat above half a typical day’s 10% cap.',
+          'Taking a third away saves ~360 kcal and turns tonight’s entrée into tomorrow’s ready-made lunch.'
+        ]
+      },
+      {
+        id: 'salmon',
+        title: 'Grilled Salmon Grain Bowl',
+        restaurantHint: 'Coastal Kitchen · Bowl',
+        price: 19.0,
+        weightOz: 14.0,
+        image: SAMPLE_PHOTOS.salmon,
+        calories: 590,
+        protein: 36,
+        carbs: 48,
+        fat: 27,
+        satFat: 4.5,
+        fiber: 9,
+        sodium: 680,
+        addedSugar: 4,
+        summary: 'Balanced bowl of grilled Atlantic salmon over brown rice with sliced avocado, edamame, cucumber ribbons, pickled ginger, and sesame vinaigrette.',
+        storageTip: 'If you do box a third for tomorrow, keep the sesame vinaigrette on the side and enjoy the bowl chilled or gently warmed so the avocado and cucumber stay fresh.',
+        usdaNotes: [
+          'Strong alignment with USDA Dietary Guidelines: whole grains, lean seafood omega-3s, and 9 g of fiber.',
+          'Saturated fat is just 4.5 g and sodium stays modest at 680 mg (~30% of the daily limit).',
+          'Great candidate to eat whole when you have room in your daily calorie budget.'
+        ]
+      },
+      {
+        id: 'burger',
+        title: 'Brioche Cheeseburger & Seasoned Fries',
+        restaurantHint: 'Neighborhood Diner · Plate',
+        price: 18.5,
+        weightOz: 16.0,
+        image: SAMPLE_PHOTOS.burger,
+        calories: 1240,
+        protein: 46,
+        carbs: 98,
+        fat: 72,
+        satFat: 24,
+        fiber: 6,
+        sodium: 1720,
+        addedSugar: 11,
+        summary: 'Half-pound cheddar cheeseburger on a buttered brioche bun with house sauce alongside a generous pile of crispy salted fries.',
+        storageTip: 'Box half the fries and a slice of the burger right away (keep lettuce/tomato separate). Tomorrow, re-crisp fries in an air fryer or skillet for 4 minutes so nothing gets soggy.',
+        usdaNotes: [
+          'The whole diner plate alone hits ~75% of the USDA daily sodium limit (2,300 mg) and over 100% of a typical saturated fat cap.',
+          'Saving a third to half satisfies the craving right now without triggering an evening calorie spike.',
+          'Pair tomorrow’s boxed portion with a crisp side salad or sliced apple for extra fiber.'
+        ]
+      }
+    ];
+
+    const QUICK_ADD_MEALS = [
+      { name: 'Greek Yogurt & Berries', type: 'Breakfast', calories: 290, protein: 21, carbs: 34, fat: 7, fiber: 4, sodium: 95, satFat: 3 },
+      { name: 'Oatmeal, Banana & Walnuts', type: 'Breakfast', calories: 380, protein: 11, carbs: 56, fat: 13, fiber: 8, sodium: 120, satFat: 1.5 },
+      { name: 'Grilled Chicken Caesar Salad', type: 'Lunch', calories: 470, protein: 38, carbs: 18, fat: 28, fiber: 4, sodium: 890, satFat: 6 },
+      { name: 'Apple & Peanut Butter', type: 'Snack', calories: 220, protein: 6, carbs: 26, fat: 12, fiber: 5, sodium: 90, satFat: 2 },
+      { name: 'Veggie Stir-Fry w/ Tofu & Rice', type: 'Dinner', calories: 510, protein: 24, carbs: 64, fat: 16, fiber: 8, sodium: 780, satFat: 2.5 },
+      { name: 'Iced Latte (2% Milk)', type: 'Snack', calories: 130, protein: 8, carbs: 12, fat: 5, fiber: 0, sodium: 115, satFat: 3 }
+    ];
+
+    const STORAGE_KEY = 'thirdawai_state_v1';
+    const API_KEY_STORAGE = 'thirdawai_gemini_api_key';
+
+    // Date helpers (local ISO YYYY-MM-DD)
+    function dateKey(offsetDays = 0) {
+      const d = new Date();
+      d.setHours(12, 0, 0, 0);
+      d.setDate(d.getDate() + offsetDays);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function formatShortDate(iso) {
+      const today = dateKey(0);
+      const yest = dateKey(-1);
+      if (iso === today) return 'Today';
+      if (iso === yest) return 'Yesterday';
+      const [y, m, d] = iso.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    }
+
+    function buildDefaultState() {
+      const t0 = dateKey(0);
+      const t1 = dateKey(-1);
+      const t2 = dateKey(-2);
+      const t3 = dateKey(-3);
+      const t4 = dateKey(-4);
+      const t5 = dateKey(-5);
+      const t6 = dateKey(-6);
+
+      return {
+        activeTab: 'today',
+        selectedDay: t0,
+        unitSystem: 'imperial', // 'imperial' | 'metric'
+        profile: {
+          name: 'Alex',
+          age: 38,
+          sex: 'female',
+          heightCm: 170.2, // 5'7"
+          weightKg: 78.0,  // 172 lbs
+          goalWeightKg: 71.7, // 158 lbs
+          activity: 'light', // sedentary | light | moderate | active
+          goalPace: 'gentle' // gentle (-350) | steady (-500) | maintain (0)
+        },
+        meals: [
+          // Today (940 kcal so Pasta triggers Take a Third Away, Salmon triggers Whole Meal, Burger triggers Half/Third!)
+          { id: 'm1', date: t0, type: 'Breakfast', name: 'Greek Yogurt Parfait, Berries & Granola', calories: 360, protein: 22, carbs: 46, fat: 10, satFat: 3, fiber: 6, sodium: 135, source: 'logged', thirdawaiSaved: false },
+          { id: 'm2', date: t0, type: 'Lunch', name: 'Turkey Avocado Wrap & Side Salad', calories: 580, protein: 34, carbs: 48, fat: 26, satFat: 6, fiber: 8, sodium: 820, source: 'logged', thirdawaiSaved: false },
+          // Prior 6 days for the 7-day calorie health chart
+          { id: 'p1', date: t1, type: 'Breakfast', name: 'Avocado Toast & Eggs', calories: 420, protein: 18, carbs: 36, fat: 22, satFat: 5, fiber: 7, sodium: 490, source: 'logged' },
+          { id: 'p2', date: t1, type: 'Lunch', name: 'Leftover Thai Curry (thirdawai)', calories: 380, protein: 19, carbs: 44, fat: 14, satFat: 5, fiber: 4, sodium: 540, source: 'lunchbox' },
+          { id: 'p3', date: t1, type: 'Dinner', name: 'Grilled Chicken Fajitas (2/3 portion)', calories: 690, protein: 46, carbs: 64, fat: 26, satFat: 7, fiber: 9, sodium: 880, source: 'thirdawai', thirdawaiSaved: true },
+          { id: 'p4', date: t2, type: 'Lunch', name: 'Mediterranean Quinoa Bowl', calories: 560, protein: 22, carbs: 62, fat: 24, satFat: 4, fiber: 10, sodium: 610, source: 'logged' },
+          { id: 'p5', date: t2, type: 'Breakfast', name: 'Oatmeal & Berries', calories: 360, protein: 12, carbs: 58, fat: 9, fiber: 8, sodium: 110, source: 'logged' },
+          { id: 'p6', date: t2, type: 'Dinner', name: 'Wood-Fired Margherita Pizza (2/3)', calories: 740, protein: 28, carbs: 86, fat: 30, satFat: 11, fiber: 5, sodium: 1120, source: 'thirdawai', thirdawaiSaved: true },
+          { id: 'p7', date: t3, type: 'Breakfast', name: 'Smoothie Bowl', calories: 390, protein: 20, carbs: 52, fat: 11, fiber: 8, sodium: 150, source: 'logged' },
+          { id: 'p8', date: t3, type: 'Lunch', name: 'Roast Beef Sandwich & Apple', calories: 590, protein: 32, carbs: 62, fat: 21, satFat: 6, fiber: 6, sodium: 890, source: 'logged' },
+          { id: 'p9', date: t3, type: 'Dinner', name: 'Herb Baked Cod & Sweet Potato', calories: 640, protein: 42, carbs: 58, fat: 22, satFat: 4, fiber: 9, sodium: 520, source: 'logged' },
+          { id: 'p10', date: t4, type: 'Breakfast', name: 'Veggie Scramble & Whole Wheat Toast', calories: 410, protein: 24, carbs: 32, fat: 20, satFat: 5, fiber: 6, sodium: 470, source: 'logged' },
+          { id: 'p11', date: t4, type: 'Lunch', name: 'Leftover Pizza Slice & Salad (thirdawai)', calories: 450, protein: 18, carbs: 46, fat: 20, satFat: 7, fiber: 5, sodium: 610, source: 'lunchbox' },
+          { id: 'p12', date: t4, type: 'Dinner', name: 'Steak Stir-Fry w/ Broccoli', calories: 780, protein: 48, carbs: 72, fat: 28, satFat: 8, fiber: 8, sodium: 960, source: 'logged' },
+          { id: 'p13', date: t5, type: 'Breakfast', name: 'Protein Pancakes & Fruit', calories: 440, protein: 26, carbs: 56, fat: 12, fiber: 6, sodium: 390, source: 'logged' },
+          { id: 'p14', date: t5, type: 'Lunch', name: 'Lentil Soup & Sourdough', calories: 520, protein: 22, carbs: 78, fat: 12, fiber: 14, sodium: 790, source: 'logged' },
+          { id: 'p15', date: t5, type: 'Dinner', name: 'Pad Thai Shrimp (2/3 portion)', calories: 710, protein: 30, carbs: 94, fat: 22, satFat: 4, fiber: 5, sodium: 1090, source: 'thirdawai', thirdawaiSaved: true },
+          { id: 'p16', date: t6, type: 'Breakfast', name: 'Yogurt & Almonds', calories: 330, protein: 20, carbs: 26, fat: 15, fiber: 4, sodium: 110, source: 'logged' },
+          { id: 'p17', date: t6, type: 'Lunch', name: 'Chicken Burrito Bowl', calories: 670, protein: 44, carbs: 70, fat: 22, satFat: 6, fiber: 12, sodium: 980, source: 'logged' },
+          { id: 'p18', date: t6, type: 'Dinner', name: 'Pasta Marinara & Meatballs (whole)', calories: 920, protein: 38, carbs: 102, fat: 38, satFat: 12, fiber: 7, sodium: 1340, source: 'logged' }
+        ],
+        lunchbox: [
+          {
+            id: 'lb1',
+            name: 'Thai Green Curry & Jasmine Rice',
+            fractionLabel: '1/3 boxed',
+            calories: 320,
+            protein: 16,
+            carbs: 38,
+            fat: 12,
+            satFat: 4.5,
+            fiber: 3,
+            sodium: 480,
+            moneySaved: 7.5,
+            weightOz: 5.8,
+            caloriesSaved: 320,
+            savedDate: t1,
+            storageTip: 'Reheat gently with a spoonful of water and squeeze fresh lime on top.',
+            image: SAMPLE_PHOTOS.salmon, // placeholder replaced only when missing; we give clean icon if no matching thumb
+            noImage: true
+          }
+        ],
+        weightHistory: [
+          { date: dateKey(-49), weightKg: 81.2 },
+          { date: dateKey(-42), weightKg: 80.7 },
+          { date: dateKey(-35), weightKg: 80.3 },
+          { date: dateKey(-28), weightKg: 79.8 },
+          { date: dateKey(-21), weightKg: 79.4 },
+          { date: dateKey(-14), weightKg: 78.9 },
+          { date: dateKey(-7), weightKg: 78.4 },
+          { date: t0, weightKg: 78.0 }
+        ],
+        cumulativeStats: {
+          mealsRescued: 9,
+          moneySaved: 68.5,
+          foodWasteOz: 51.4,
+          caloriesBalanced: 3140
+        },
+        mealPlanDiningOut: 'Italian',
+        customMealPlan: null
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return buildDefaultState();
+        const parsed = JSON.parse(raw);
+        if (!parsed.profile || !parsed.meals) return buildDefaultState();
+        return parsed;
+      } catch {
+        return buildDefaultState();
+      }
+    }
+
+    let state = loadState();
+    let apiKey = localStorage.getItem(API_KEY_STORAGE) || '';
+
+    // Ephemeral UI state for Snap & Ask Gemini
+    let snapState = {
+      selectedSampleId: 'pasta',
+      imageDataUrl: SAMPLE_PHOTOS.pasta,
+      imageMime: 'image/jpeg',
+      mealType: 'Dinner',
+      menuPrice: 22.5,
+      userNote: '',
+      isAnalyzing: false,
+      analysis: null,
+      chosenSplit: null, // 'whole' | 'third' | 'half'
+      errorNote: ''
+    };
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        // Ignore quota errors
+      }
+    }
+
+    // --- USDA 2020–2025 Nutrition & Profile Calculations ---
+    function computeTargets(profile) {
+      const w = Number(profile.weightKg) || 75;
+      const h = Number(profile.heightCm) || 170;
+      const age = Number(profile.age) || 35;
+      const sexOffset = profile.sex === 'male' ? 5 : profile.sex === 'female' ? -161 : -78;
+      const bmr = 10 * w + 6.25 * h - 5 * age + sexOffset;
+      const mult = { sedentary: 1.2, light: 1.375, moderate: 1.55, active: 1.725 }[profile.activity] || 1.375;
+      const tdee = bmr * mult;
+      const deficit = { gentle: 350, steady: 500, maintain: 0 }[profile.goalPace] ?? 350;
+      const minFloor = profile.sex === 'male' ? 1500 : 1200;
+      const calories = Math.round(Math.max(minFloor, tdee - deficit) / 10) * 10;
+
+      const protein = Math.round((calories * 0.22) / 4); // USDA AMDR 10-35%
+      const carbs = Math.round((calories * 0.50) / 4);   // USDA AMDR 45-65%
+      const fat = Math.round((calories * 0.28) / 9);     // USDA AMDR 20-35%
+      const satFat = Math.round((calories * 0.10) / 9);  // USDA <10% of kcal
+      const fiber = Math.round((calories / 1000) * 14);  // USDA 14g / 1000 kcal
+      const sodium = 2300;                               // USDA <2,300 mg/day
+      const addedSugar = Math.round((calories * 0.10) / 4);
+
+      const hm = h / 100;
+      const bmi = w / (hm * hm);
+      let bmiLabel = 'Healthy range';
+      if (bmi < 18.5) bmiLabel = 'Below typical range';
+      else if (bmi >= 25 && bmi < 30) bmiLabel = 'Above typical range';
+      else if (bmi >= 30) bmiLabel = 'Elevated range';
+
+      return { bmr: Math.round(bmr), tdee: Math.round(tdee), calories, protein, carbs, fat, satFat, fiber, sodium, addedSugar, bmi: +bmi.toFixed(1), bmiLabel };
+    }
+
+    function dayTotals(iso) {
+      return state.meals
+        .filter(m => m.date === iso)
+        .reduce((acc, m) => {
+          acc.calories += Number(m.calories) || 0;
+          acc.protein += Number(m.protein) || 0;
+          acc.carbs += Number(m.carbs) || 0;
+          acc.fat += Number(m.fat) || 0;
+          acc.satFat += Number(m.satFat) || 0;
+          acc.fiber += Number(m.fiber) || 0;
+          acc.sodium += Number(m.sodium) || 0;
+          return acc;
+        }, { calories: 0, protein: 0, carbs: 0, fat: 0, satFat: 0, fiber: 0, sodium: 0 });
+    }
+
+    function fmtWeight(kg) {
+      if (state.unitSystem === 'imperial') return `${(kg * 2.20462).toFixed(1)} lbs`;
+      return `${kg.toFixed(1)} kg`;
+    }
+
+    function fmtHeight(cm) {
+      if (state.unitSystem === 'imperial') {
+        const totalIn = Math.round(cm / 2.54);
+        return `${Math.floor(totalIn / 12)}'${totalIn % 12}"`;
+      }
+      return `${Math.round(cm)} cm`;
+    }
+
+    function showToast(text, tone = 'success') {
+      const toast = document.getElementById('toast');
+      const dot = document.getElementById('toastDot');
+      const txt = document.getElementById('toastText');
+      dot.style.background = tone === 'warning' ? 'var(--warning)' : tone === 'error' ? 'var(--error)' : 'var(--success)';
+      txt.textContent = text;
+      toast.style.opacity = '1';
+      toast.style.transform = 'translate(-50%, 0)';
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translate(-50%, 8px)';
+      }, 2800);
+    }
+
+    function updateHeaderChrome() {
+      const dot = document.getElementById('aiStatusDot');
+      const label = document.getElementById('aiStatusLabel');
+      if (apiKey.trim()) {
+        dot.style.background = 'var(--success)';
+        label.textContent = 'Gemini Live';
+      } else {
+        dot.style.background = 'var(--warning)';
+        label.textContent = 'Demo Preview';
+      }
+      const badge = document.getElementById('lunchboxBadge');
+      badge.textContent = String(state.lunchbox.length);
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === state.activeTab);
+      });
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    // --- Recommendation Decision Logic (dynamic against user intake & USDA guidelines!) ---
+    function decidePortion(mealEst, consumedToday, targets, price) {
+      const remaining = targets.calories - consumedToday.calories;
+      const wholeAfter = consumedToday.calories + mealEst.calories;
+      const sodiumAfter = consumedToday.sodium + (mealEst.sodium || 0);
+      const satAfter = consumedToday.satFat + (mealEst.satFat || 0);
+
+      let recommended = 'whole';
+      let headline = 'Enjoy the whole meal';
+      let rationale = '';
+
+      if (wholeAfter > targets.calories + 320 || sodiumAfter > targets.sodium + 500 || (mealEst.calories >= 1150 && remaining < mealEst.calories - 120)) {
+        recommended = 'half';
+        headline = 'Take half away';
+        rationale = `Eating the whole dish (~${mealEst.calories} kcal) puts today at ${wholeAfter.toLocaleString()} kcal—${Math.max(0, wholeAfter - targets.calories)} kcal over your ${targets.calories.toLocaleString()} kcal USDA-guided target—and pushes sodium to ${sodiumAfter.toLocaleString()} mg. Enjoy half now and box the other half for tomorrow's lunch!`;
+      } else if (wholeAfter > targets.calories + 60 || (mealEst.calories >= 820 && remaining < mealEst.calories) || satAfter > targets.satFat + 5) {
+        recommended = 'third';
+        headline = 'Take a third away';
+        rationale = `You've had ${consumedToday.calories.toLocaleString()} kcal so far today, leaving ${Math.max(0, remaining).toLocaleString()} kcal. Boxing one-third right away brings tonight's meal to ~${Math.round(mealEst.calories * 2 / 3)} kcal—keeping you aligned with your daily budget and USDA sodium/saturated-fat guidance while saving tomorrow's lunch.`;
+      } else {
+        recommended = 'whole';
+        headline = 'Enjoy the whole meal';
+        rationale = `With ${consumedToday.calories.toLocaleString()} kcal logged earlier today, this balanced ~${mealEst.calories} kcal meal fits comfortably inside your ${targets.calories.toLocaleString()} kcal target (${Math.max(0, targets.calories - wholeAfter)} kcal still to spare). Enjoy every bite guilt-free!`;
+      }
+
+      // If pasta/burger are analyzed in demo with moderate remaining, prefer "third" for pasta if close
+      return {
+        ...mealEst,
+        price: Number(price) || mealEst.price || 18,
+        recommended,
+        headline,
+        rationale,
+        sourceMode: 'demo'
+      };
+    }
+
+    // Build realistic Gemini 2.5 Flash API call when user provides an API key
+    async function analyzeWithGeminiLive() {
+      const targets = computeTargets(state.profile);
+      const consumed = dayTotals(dateKey(0));
+      const base64Data = snapState.imageDataUrl.includes(',') ? snapState.imageDataUrl.split(',')[1] : '';
+      const prompt = `You are the nutrition advisor for thirdawai.com ("Take a third away when eating out, take it home for tomorrow's lunch, don't throw it away").
+User profile: age ${state.profile.age}, sex ${state.profile.sex}, height ${Math.round(state.profile.heightCm)} cm, weight ${state.profile.weightKg.toFixed(1)} kg, activity ${state.profile.activity}, daily target ${targets.calories} kcal (USDA limits: sodium <${targets.sodium} mg, saturated fat <${targets.satFat} g, fiber ~${targets.fiber} g).
+Already eaten today: ${consumed.calories} kcal, ${consumed.protein}g protein, ${consumed.carbs}g carbs, ${consumed.fat}g fat, ${consumed.satFat}g sat fat, ${consumed.fiber}g fiber, ${consumed.sodium}mg sodium.
+Meal type: ${snapState.mealType}. Estimated menu price: $${snapState.menuPrice}. User note: "${snapState.userNote || 'none'}".
+
+Analyze the food photo and return ONLY valid JSON with these exact keys:
+{
+  "title": "short dish name",
+  "summary": "1 sentence description of portion and ingredients",
+  "calories": integer whole-meal kcal,
+  "protein": integer g,
+  "carbs": integer g,
+  "fat": integer g,
+  "satFat": number g,
+  "fiber": number g,
+  "sodium": integer mg,
+  "weightOz": number estimated total food weight in oz,
+  "recommended": "whole" | "third" | "half",
+  "headline": "Enjoy the whole meal" | "Take a third away" | "Take half away",
+  "rationale": "2 concise encouraging sentences referencing today's remaining budget and USDA guidelines",
+  "usdaNotes": ["3 concise bullet notes comparing this meal to USDA 2020-2025 guidelines"],
+  "storageTip": "1 practical boxing/reheating tip for tomorrow's lunch"
+}`;
+
+      const resp = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey.trim())}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: prompt },
+                { inline_data: { mime_type: snapState.imageMime || 'image/jpeg', data: base64Data } }
+              ]
+            }],
+            generationConfig: { responseMimeType: 'application/json', temperature: 0.3 }
+          })
+        }
+      );
+
+      if (!resp.ok) {
+        throw new Error(`Gemini API returned ${resp.status}`);
+      }
+      const data = await resp.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const parsed = JSON.parse(text);
+      return {
+        ...parsed,
+        price: Number(snapState.menuPrice) || 18,
+        sourceMode: 'live'
+      };
+    }
+
+    async function runMealAnalysis() {
+      snapState.isAnalyzing = true;
+      snapState.errorNote = '';
+      render();
+
+      const targets = computeTargets(state.profile);
+      const consumed = dayTotals(dateKey(0));
+
+      try {
+        if (apiKey.trim()) {
+          const live = await analyzeWithGeminiLive();
+          snapState.analysis = live;
+          snapState.chosenSplit = live.recommended || 'third';
+        } else {
+          await new Promise(r => setTimeout(r, 750));
+          const sample = SAMPLE_MEALS.find(m => m.id === snapState.selectedSampleId);
+          if (sample) {
+            snapState.analysis = decidePortion(sample, consumed, targets, snapState.menuPrice || sample.price);
+          } else {
+            // Custom uploaded photo in Demo Preview Mode: create a realistic restaurant entrée estimate using optional user note
+            const note = (snapState.userNote || '').toLowerCase();
+            let base = {
+              title: snapState.userNote ? snapState.userNote.slice(0, 42) : 'Uploaded Restaurant Entrée',
+              summary: 'Estimated from typical U.S. restaurant entrée sizing in Demo Preview mode. Add your Gemini API key in Settings for live computer-vision recognition.',
+              calories: 980, protein: 38, carbs: 88, fat: 48, satFat: 15, fiber: 6, sodium: 1390, weightOz: 15.5, price: Number(snapState.menuPrice) || 20,
+              storageTip: 'Ask for a box at the start of the meal and set one-third aside before eating so tomorrow’s lunch looks freshly plated.',
+              usdaNotes: [
+                'Restaurant entrées typically run 25–40% larger than standard USDA serving references.',
+                'Boxing a third immediately helps keep sodium and saturated fat balanced across the full day.',
+                'Connect a Gemini API key in Settings to inspect the exact ingredients in this photo.'
+              ]
+            };
+            if (note.includes('salad') || note.includes('poke') || note.includes('salmon') || note.includes('bowl')) {
+              base = { ...base, calories: 610, protein: 34, carbs: 50, fat: 26, satFat: 5, fiber: 8, sodium: 740, weightOz: 13.5 };
+            } else if (note.includes('burger') || note.includes('fries') || note.includes('pizza') || note.includes('wings')) {
+              base = { ...base, calories: 1210, protein: 44, carbs: 102, fat: 68, satFat: 22, fiber: 5, sodium: 1680, weightOz: 16.0 };
+            }
+            snapState.analysis = decidePortion(base, consumed, targets, snapState.menuPrice);
+          }
+          snapState.chosenSplit = snapState.analysis.recommended;
+        }
+      } catch (err) {
+        snapState.errorNote = `Live Gemini API could not be reached (${err.message}). Showing smart local preview instead.`;
+        const sample = SAMPLE_MEALS.find(m => m.id === snapState.selectedSampleId) || SAMPLE_MEALS[0];
+        snapState.analysis = decidePortion(sample, consumed, targets, snapState.menuPrice || sample.price);
+        snapState.chosenSplit = snapState.analysis.recommended;
+      } finally {
+        snapState.isAnalyzing = false;
+        render();
+      }
+    }
+
+    // --- Interactive SVG Plate Visualizer ---
+    function renderPlateSvg(split) {
+      // Circle center (100,100), r=76
+      // eaten fraction: whole = 1, third = 2/3, half = 1/2
+      const savedFrac = split === 'whole' ? 0 : split === 'third' ? 1 / 3 : 0.5;
+      const eatenPct = Math.round((1 - savedFrac) * 100);
+      const savedPct = Math.round(savedFrac * 100);
+
+      let plateGraphic = '';
+      if (split === 'whole') {
+        plateGraphic = `
+          <circle cx="100" cy="100" r="72" fill="var(--primary)" opacity="0.88" />
+          <text x="100" y="96" text-anchor="middle" fill="var(--primary-foreground)" font-size="22" font-weight="700" class="tabular">100%</text>
+          <text x="100" y="114" text-anchor="middle" fill="var(--primary-foreground)" font-size="12" opacity="0.92">Enjoy now</text>
+        `;
+      } else if (split === 'third') {
+        // 1/3 wedge from -90 deg (top) to 30 deg: dx/dy lifted away
+        const r = 72;
+        const x1 = 100 + r * Math.cos(-Math.PI / 2); // 100
+        const y1 = 100 + r * Math.sin(-Math.PI / 2); // 28
+        const x2 = 100 + r * Math.cos(Math.PI / 6);  // 162.35
+        const y2 = 100 + r * Math.sin(Math.PI / 6);  // 136
+        plateGraphic = `
+          <path d="M100 100 L${x2.toFixed(1)} ${y2.toFixed(1)} A${r} ${r} 0 1 1 ${x1} ${y1} Z" fill="var(--primary)" opacity="0.88" />
+          <text x="74" y="102" text-anchor="middle" fill="var(--primary-foreground)" font-size="18" font-weight="700" class="tabular">${eatenPct}%</text>
+          <text x="74" y="118" text-anchor="middle" fill="var(--primary-foreground)" font-size="11" opacity="0.92">Eat now</text>
+          <g class="slice-group" transform="translate(10,-6)">
+            <path d="M100 100 L${x1} ${y1} A${r} ${r} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)} Z" fill="var(--success)" opacity="0.94" />
+            <text x="135" y="88" text-anchor="middle" fill="var(--background)" font-size="15" font-weight="700" class="tabular">1/3</text>
+            <text x="135" y="103" text-anchor="middle" fill="var(--background)" font-size="11" font-weight="600">Box it</text>
+          </g>
+        `;
+      } else {
+        // Half split
+        plateGraphic = `
+          <path d="M100 28 A72 72 0 1 0 100 172 Z" fill="var(--primary)" opacity="0.88" />
+          <text x="64" y="98" text-anchor="middle" fill="var(--primary-foreground)" font-size="18" font-weight="700" class="tabular">1/2</text>
+          <text x="64" y="115" text-anchor="middle" fill="var(--primary-foreground)" font-size="11" opacity="0.92">Eat now</text>
+          <g class="slice-group" transform="translate(11,0)">
+            <path d="M100 28 A72 72 0 0 1 100 172 Z" fill="var(--success)" opacity="0.94" />
+            <text x="136" y="98" text-anchor="middle" fill="var(--background)" font-size="18" font-weight="700" class="tabular">1/2</text>
+            <text x="136" y="115" text-anchor="middle" fill="var(--background)" font-size="11" font-weight="600">Box it</text>
+          </g>
+        `;
+      }
+
+      return `
+        <svg viewBox="0 0 212 200" class="w-44 h-44 mx-auto" role="img" aria-label="Plate split: ${eatenPct}% eaten now, ${savedPct}% boxed for tomorrow's lunch">
+          <circle cx="100" cy="100" r="82" fill="var(--content)" stroke="var(--border)" stroke-width="2" stroke-dasharray="4 4" opacity="0.7" />
+          ${plateGraphic}
+        </svg>
+      `;
+    }
+
+    // --- Reusable Meter & Ring Components ---
+    function renderCalorieRing(consumed, target) {
+      const pct = Math.min(1.2, target > 0 ? consumed / target : 0);
+      const r = 56;
+      const c = 2 * Math.PI * r;
+      const dash = Math.min(1, pct) * c;
+      const remaining = target - consumed;
+      const strokeColor = remaining < -120 ? 'var(--warning)' : 'var(--success)';
+      return `
+        <div class="relative w-36 h-36 shrink-0 flex items-center justify-center">
+          <svg viewBox="0 0 140 140" class="w-full h-full -rotate-90">
+            <circle cx="70" cy="70" r="${r}" fill="none" stroke="var(--border)" stroke-width="12" opacity="0.45"/>
+            <circle cx="70" cy="70" r="${r}" fill="none" stroke="${strokeColor}" stroke-width="12" stroke-linecap="round"
+              stroke-dasharray="${dash.toFixed(1)} ${c.toFixed(1)}" style="transition: stroke-dasharray 0.55s ease;" />
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+            <span class="text-2xl font-bold tabular leading-none text-[var(--foreground)]">${Math.abs(remaining).toLocaleString()}</span>
+            <span class="text-xs text-[var(--muted-foreground)] mt-1">${remaining >= 0 ? 'kcal left' : 'kcal over'}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMeter(label, value, target, unit, isLimit = false) {
+      const ratio = target > 0 ? value / target : 0;
+      const width = Math.min(100, Math.round(ratio * 100));
+      let color = 'var(--primary)';
+      if (isLimit) {
+        color = ratio > 1 ? 'var(--error)' : ratio > 0.8 ? 'var(--warning)' : 'var(--success)';
+      } else {
+        color = ratio >= 0.7 ? 'var(--success)' : 'var(--primary)';
+      }
+      return `
+        <div class="space-y-1">
+          <div class="flex items-baseline justify-between text-xs">
+            <span class="font-medium text-[var(--foreground)]">${label}</span>
+            <span class="tabular text-[var(--muted-foreground)]"><strong class="text-[var(--foreground)]">${Math.round(value).toLocaleString()}</strong> / ${target.toLocaleString()} ${unit}</span>
+          </div>
+          <div class="h-2 rounded-full overflow-hidden" style="background: var(--content);">
+            <div class="h-full rounded-full meter-fill" style="width:${width}%; background:${color};"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- VIEW 1: Today / Overview ---
+    function renderTodayView() {
+      const t0 = dateKey(0);
+      const targets = computeTargets(state.profile);
+      const tot = dayTotals(t0);
+      const todayMeals = state.meals.filter(m => m.date === t0);
+
+      return `
+        <div class="space-y-5 fade-in">
+          <!-- Hero Positioning Card -->
+          <section class="card p-5 sm:p-6 overflow-hidden relative">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
+              <div class="space-y-2.5 max-w-2xl">
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold badge-success">
+                  Sustainable habit · Anti GLP-1 yo-yo
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-bold tracking-tight leading-tight text-[var(--foreground)]">
+                  Eat what you love. Just take a <span style="color: var(--success)">third away</span>.
+                </h1>
+                <p class="text-sm text-[var(--muted-foreground)] leading-relaxed">
+                  Tired of GLP-1 yo-yos and rigid food bans? When eating out, snap a photo of your plate. Gemini AI compares it with what you've already eaten today and <strong class="text-[var(--foreground)] font-medium">USDA Dietary Guidelines</strong>—telling you when to enjoy the whole meal or box a third for tomorrow's lunch. Don't throw it away.
+                </p>
+                <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                  <button data-go="snap" class="btn-primary px-4 py-2.5 rounded-xl text-sm font-semibold inline-flex items-center gap-2">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+                    Snap a Meal Out
+                  </button>
+                  <button data-go="plan" class="btn-secondary px-4 py-2.5 rounded-xl text-sm font-semibold">AI Meal Planning</button>
+                </div>
+              </div>
+              <!-- Preview plate card -->
+              <div class="flex items-center gap-3 sm:gap-4 shrink-0 self-start md:self-center">
+                <div class="text-center">
+                  <img src="${SAMPLE_PHOTOS.pasta}" alt="Restaurant fettuccine bolognese" class="w-28 h-24 sm:w-36 sm:h-28 object-cover rounded-xl border border-[var(--border)] shadow-sm" />
+                  <div class="text-xs text-[var(--muted-foreground)] mt-1.5 font-medium">Box 1/3 → Lunch</div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Today's Budget + Impact Grid -->
+          <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <!-- USDA Daily Budget Card -->
+            <div class="card p-5 lg:col-span-2 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-base font-bold text-[var(--foreground)]">Today's USDA-Guided Balance</h2>
+                  <p class="text-xs text-[var(--muted-foreground)]">Hi ${escapeHtml(state.profile.name)} — ${tot.calories.toLocaleString()} of ${targets.calories.toLocaleString()} kcal eaten so far</p>
+                </div>
+                <button id="openAddMealBtn" class="btn-secondary px-3 py-1.5 rounded-lg text-xs font-semibold">+ Log Meal</button>
+              </div>
+              <div class="flex flex-col sm:flex-row items-center gap-5">
+                ${renderCalorieRing(tot.calories, targets.calories)}
+                <div class="flex-1 w-full space-y-3">
+                  ${renderMeter('Protein', tot.protein, targets.protein, 'g', false)}
+                  ${renderMeter('Dietary Fiber', tot.fiber, targets.fiber, 'g', false)}
+                  ${renderMeter('Sodium (USDA limit)', tot.sodium, targets.sodium, 'mg', true)}
+                  ${renderMeter('Saturated Fat (limit)', tot.satFat, targets.satFat, 'g', true)}
+                </div>
+              </div>
+            </div>
+
+            <!-- Cumulative Savings Card -->
+            <div class="card p-5 flex flex-col justify-between gap-4">
+              <div>
+                <h2 class="text-base font-bold text-[var(--foreground)]">thirdawai Impact</h2>
+                <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Meals saved instead of wasted</p>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div class="soft-panel p-3">
+                  <div class="text-xl font-bold tabular" style="color: var(--success)">$${state.cumulativeStats.moneySaved.toFixed(0)}</div>
+                  <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Money saved</div>
+                </div>
+                <div class="soft-panel p-3">
+                  <div class="text-xl font-bold tabular text-[var(--foreground)]">${state.cumulativeStats.mealsRescued}</div>
+                  <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Lunches rescued</div>
+                </div>
+                <div class="soft-panel p-3">
+                  <div class="text-xl font-bold tabular text-[var(--foreground)]">${(state.cumulativeStats.foodWasteOz / 16).toFixed(1)} lb</div>
+                  <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Waste avoided</div>
+                </div>
+                <div class="soft-panel p-3">
+                  <div class="text-xl font-bold tabular" style="color: var(--primary)">${Math.round(state.cumulativeStats.caloriesBalanced).toLocaleString()}</div>
+                  <div class="text-xs text-[var(--muted-foreground)] mt-0.5">kcal paced</div>
+                </div>
+              </div>
+              <button data-go="log" class="text-xs font-semibold text-[var(--link)] hover:underline text-left">View tomorrow's lunchbox (${state.lunchbox.length} ready) →</button>
+            </div>
+          </section>
+
+          <!-- Today's Meals + Tomorrow's Lunchbox -->
+          <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="card p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="text-base font-bold text-[var(--foreground)]">Meals Eaten Today</h2>
+                <span class="text-xs tabular text-[var(--muted-foreground)]">${todayMeals.length} entries</span>
+              </div>
+              ${todayMeals.length === 0 ? `
+                <div class="soft-panel p-6 text-center text-xs text-[var(--muted-foreground)]">No meals logged yet today. Snap a restaurant plate or tap "+ Log Meal".</div>
+              ` : `
+                <div class="divide-y divide-[var(--border)]">
+                  ${todayMeals.map(m => `
+                    <div class="py-2.5 flex items-center justify-between gap-3">
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                          <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-[var(--content)] text-[var(--muted-foreground)]">${escapeHtml(m.type)}</span>
+                          ${m.source === 'thirdawai' ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full badge-success">thirdawai</span>` : ''}
+                          ${m.source === 'lunchbox' ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full badge-primary">from lunchbox</span>` : ''}
+                        </div>
+                        <div class="text-sm font-medium text-[var(--foreground)] truncate mt-1">${escapeHtml(m.name)}</div>
+                        <div class="text-xs text-[var(--muted-foreground)] tabular">${m.protein || 0}g P · ${m.carbs || 0}g C · ${m.fat || 0}g F · ${m.sodium || 0} mg Na</div>
+                      </div>
+                      <div class="text-right shrink-0 flex items-center gap-2.5">
+                        <span class="text-sm font-bold tabular text-[var(--foreground)]">${m.calories} <span class="text-xs font-normal text-[var(--muted-foreground)]">kcal</span></span>
+                        <button data-delete-meal="${m.id}" title="Remove meal" class="text-[var(--muted-foreground)] hover:text-[var(--error)] text-xs p-1">✕</button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+
+            <div class="card p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="text-base font-bold text-[var(--foreground)]">Saved for Tomorrow's Lunch</h2>
+                <button data-go="snap" class="text-xs font-semibold text-[var(--link)] hover:underline">+ Add from photo</button>
+              </div>
+              ${state.lunchbox.length === 0 ? `
+                <div class="soft-panel p-6 text-center text-xs text-[var(--muted-foreground)]">Your lunchbox is empty. Next time you eat out, ask Gemini if you should take a third away!</div>
+              ` : `
+                <div class="space-y-2.5">
+                  ${state.lunchbox.slice(0, 3).map(item => `
+                    <div class="soft-panel p-3 flex items-center gap-3">
+                      ${!item.noImage && item.image ? `
+                        <img src="${item.image}" alt="${escapeHtml(item.name)}" class="w-14 h-14 rounded-lg object-cover border border-[var(--border)] shrink-0" />
+                      ` : `
+                        <div class="w-14 h-14 rounded-lg border border-[var(--border)] flex items-center justify-center shrink-0" style="background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success);">
+                          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+                        </div>
+                      `}
+                      <div class="min-w-0 flex-1">
+                        <div class="text-sm font-semibold text-[var(--foreground)] truncate">${escapeHtml(item.name)}</div>
+                        <div class="text-xs text-[var(--muted-foreground)] tabular mt-0.5">${item.fractionLabel} · ${item.calories} kcal · saved <strong style="color:var(--success)">$${Number(item.moneySaved || 0).toFixed(2)}</strong></div>
+                      </div>
+                      <button data-eat-lunchbox="${item.id}" class="btn-secondary px-2.5 py-1.5 rounded-lg text-xs font-semibold shrink-0">Eat today</button>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // --- VIEW 2: Snap & Ask Gemini ---
+    function renderSnapView() {
+      const targets = computeTargets(state.profile);
+      const consumed = dayTotals(dateKey(0));
+      const remaining = Math.max(0, targets.calories - consumed.calories);
+      const a = snapState.analysis;
+      const split = snapState.chosenSplit || (a ? a.recommended : 'third');
+
+      let eatFrac = 1, boxFrac = 0, splitLabel = 'Whole meal';
+      if (split === 'third') { eatFrac = 2 / 3; boxFrac = 1 / 3; splitLabel = 'Take a third away'; }
+      if (split === 'half') { eatFrac = 0.5; boxFrac = 0.5; splitLabel = 'Take half away'; }
+
+      return `
+        <div class="space-y-5 fade-in">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[var(--foreground)]">Should I eat it all or take a third away?</h1>
+              <p class="text-sm text-[var(--muted-foreground)] mt-0.5">
+                Today so far: <strong class="text-[var(--foreground)] tabular">${consumed.calories.toLocaleString()} kcal</strong> eaten · <strong style="color: var(--success)" class="tabular">${remaining.toLocaleString()} kcal</strong> left in your USDA-guided budget.
+              </p>
+            </div>
+            <button id="snapSettingsShortcut" class="text-xs font-semibold px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-90">
+              ${apiKey.trim() ? 'Using Live Gemini 2.5 Flash' : 'Demo Preview · Add Gemini Key'}
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Left: Photo picker & upload -->
+            <div class="lg:col-span-5 space-y-4">
+              <div class="card p-4 space-y-3">
+                <div id="dropZone" class="relative rounded-xl overflow-hidden border-2 border-dashed border-[var(--border)] bg-[var(--content)] aspect-[4/3] flex items-center justify-center cursor-pointer group">
+                  <img id="snapPreviewImg" src="${snapState.imageDataUrl}" alt="Meal preview" class="w-full h-full object-cover" />
+                  <div class="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-black/75 via-black/40 to-transparent flex items-center justify-between gap-2">
+                    <span class="text-xs font-medium text-white">Tap to upload your own meal photo</span>
+                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/20 text-white">Camera / File</span>
+                  </div>
+                  <input id="photoFileInput" type="file" accept="image/*" capture="environment" class="sr-only" />
+                </div>
+
+                <!-- Sample restaurant meals -->
+                <div>
+                  <div class="text-xs font-semibold text-[var(--muted-foreground)] mb-2">Or try a sample restaurant meal</div>
+                  <div class="grid grid-cols-3 gap-2">
+                    ${SAMPLE_MEALS.map(m => `
+                      <button data-sample="${m.id}" class="text-left rounded-lg overflow-hidden border transition ${snapState.selectedSampleId === m.id ? 'border-[var(--primary)] ring-2 ring-[var(--primary)]/25' : 'border-[var(--border)] hover:border-[var(--muted-foreground)]'}">
+                        <img src="${m.image}" alt="${escapeHtml(m.title)}" class="w-full h-14 object-cover" />
+                        <div class="p-1.5 bg-[var(--card)]">
+                          <div class="text-[11px] font-semibold text-[var(--foreground)] truncate">${m.id === 'pasta' ? 'Pasta' : m.id === 'salmon' ? 'Salmon Bowl' : 'Burger & Fries'}</div>
+                          <div class="text-[11px] text-[var(--muted-foreground)] tabular">${m.calories} kcal</div>
+                        </div>
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <!-- Context inputs -->
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                  <div>
+                    <label for="snapMealType" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Meal</label>
+                    <select id="snapMealType" class="w-full px-2.5 py-2 text-xs font-medium">
+                      ${['Breakfast', 'Lunch', 'Dinner', 'Snack'].map(t => `<option value="${t}" ${snapState.mealType === t ? 'selected' : ''}>${t}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label for="snapPrice" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Menu price ($)</label>
+                    <input id="snapPrice" type="number" step="0.5" min="1" max="250" value="${snapState.menuPrice}" class="w-full px-2.5 py-2 text-xs tabular" />
+                  </div>
+                </div>
+                <div>
+                  <label for="snapNote" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Optional note for Gemini</label>
+                  <input id="snapNote" type="text" value="${escapeHtml(snapState.userNote)}" placeholder="e.g., extra parmesan, sauce on side" class="w-full px-3 py-2 text-xs" />
+                </div>
+
+                <button id="askGeminiBtn" ${snapState.isAnalyzing ? 'disabled' : ''} class="btn-primary w-full py-2.5 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-70">
+                  ${snapState.isAnalyzing ? `
+                    <svg class="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.3" stroke-width="3"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+                    Asking Gemini AI…
+                  ` : `
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/></svg>
+                    Ask Gemini: Eat All or Third Away?
+                  `}
+                </button>
+              </div>
+            </div>
+
+            <!-- Right: Gemini Verdict & Portion Visualizer -->
+            <div class="lg:col-span-7 space-y-4">
+              ${snapState.errorNote ? `
+                <div class="p-3 rounded-xl text-xs badge-warning">${escapeHtml(snapState.errorNote)}</div>
+              ` : ''}
+
+              ${snapState.isAnalyzing ? `
+                <div class="card p-10 flex flex-col items-center justify-center text-center space-y-3">
+                  <div class="w-14 h-14 rounded-full flex items-center justify-center pulse-ring" style="background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary);">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/></svg>
+                  </div>
+                  <div class="text-sm font-semibold text-[var(--foreground)]">Checking your meal against today's intake…</div>
+                  <div class="text-xs text-[var(--muted-foreground)] max-w-xs">Estimating calories, sodium, saturated fat, and fiber against USDA 2020–2025 Dietary Guidelines.</div>
+                </div>
+              ` : !a ? `
+                <div class="card p-8 sm:p-10 text-center space-y-3">
+                  <div class="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center" style="background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success);">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 12V2a10 10 0 0 1 8.66 5z"/></svg>
+                  </div>
+                  <h2 class="text-base font-bold text-[var(--foreground)]">Ready to check your plate</h2>
+                  <p class="text-xs text-[var(--muted-foreground)] max-w-sm mx-auto leading-relaxed">
+                    Select one of the three restaurant photos or upload your own, then tap <strong>Ask Gemini</strong>. Try the <strong>Salmon Bowl</strong> vs. the <strong>Pasta</strong> or <strong>Burger &amp; Fries</strong> to see how advice adapts to what you've already eaten today!
+                  </p>
+                </div>
+              ` : `
+                <div class="card p-5 space-y-5 fade-in">
+                  <!-- Verdict Header -->
+                  <div class="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border)] pb-4">
+                    <div class="space-y-1">
+                      <div class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full ${a.recommended === 'whole' ? 'badge-primary' : 'badge-success'}">
+                        ${a.sourceMode === 'live' ? 'Gemini 2.5 Flash' : 'Preview Recommendation'} · ${a.recommended === 'whole' ? 'Fits today' : 'Save tomorrow\'s lunch'}
+                      </div>
+                      <h2 class="text-xl font-bold text-[var(--foreground)]">${escapeHtml(a.headline)}</h2>
+                      <div class="text-xs text-[var(--muted-foreground)]">${escapeHtml(a.title)} — est. <strong class="text-[var(--foreground)] tabular">${a.calories.toLocaleString()} kcal</strong> full plate</div>
+                    </div>
+                    <!-- Split toggle -->
+                    <div class="flex items-center gap-1 p-1 rounded-xl border border-[var(--border)] bg-[var(--content)] text-xs">
+                      <button data-split="whole" class="px-2.5 py-1.5 rounded-lg font-semibold transition ${split === 'whole' ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)]'}">Whole</button>
+                      <button data-split="third" class="px-2.5 py-1.5 rounded-lg font-semibold transition ${split === 'third' ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)]'}">1/3 away</button>
+                      <button data-split="half" class="px-2.5 py-1.5 rounded-lg font-semibold transition ${split === 'half' ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)]'}">1/2 away</button>
+                    </div>
+                  </div>
+
+                  <!-- Visualizer + Impact Stats -->
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                    <div class="text-center">
+                      ${renderPlateSvg(split)}
+                      <div class="text-xs text-[var(--muted-foreground)] -mt-1 font-medium">${splitLabel}</div>
+                    </div>
+                    <div class="space-y-2.5">
+                      <div class="soft-panel p-3 flex items-center justify-between">
+                        <span class="text-xs text-[var(--muted-foreground)]">Eat right now</span>
+                        <span class="text-base font-bold tabular text-[var(--foreground)]">${Math.round(a.calories * eatFrac)} kcal</span>
+                      </div>
+                      <div class="soft-panel p-3 flex items-center justify-between">
+                        <span class="text-xs text-[var(--muted-foreground)]">Boxed for tomorrow</span>
+                        <span class="text-base font-bold tabular" style="color: ${boxFrac > 0 ? 'var(--success)' : 'var(--muted-foreground)'}">${Math.round(a.calories * boxFrac)} kcal</span>
+                      </div>
+                      <div class="soft-panel p-3 flex items-center justify-between">
+                        <span class="text-xs text-[var(--muted-foreground)]">Tomorrow's lunch value</span>
+                        <span class="text-base font-bold tabular" style="color: ${boxFrac > 0 ? 'var(--success)' : 'var(--muted-foreground)'}">$${(a.price * boxFrac).toFixed(2)} saved</span>
+                      </div>
+                      <div class="soft-panel p-3 flex items-center justify-between">
+                        <span class="text-xs text-[var(--muted-foreground)]">Today's new total</span>
+                        <span class="text-sm font-bold tabular" style="color: ${(consumed.calories + Math.round(a.calories * eatFrac)) > targets.calories + 120 ? 'var(--warning)' : 'var(--foreground)'}">
+                          ${(consumed.calories + Math.round(a.calories * eatFrac)).toLocaleString()} / ${targets.calories.toLocaleString()} kcal
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Gemini Reasoning & USDA Notes -->
+                  <div class="space-y-3">
+                    <div class="soft-panel p-3.5 text-xs text-[var(--foreground)] leading-relaxed">
+                      <strong class="font-semibold">Why Gemini advises this:</strong> ${escapeHtml(a.rationale)}
+                    </div>
+                    <div class="space-y-1.5">
+                      <div class="text-xs font-semibold text-[var(--foreground)]">USDA 2020–2025 Dietary Guidelines check</div>
+                      <ul class="space-y-1.5 text-xs text-[var(--muted-foreground)]">
+                        ${(a.usdaNotes || []).map(n => `<li class="flex items-start gap-2"><span class="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0" style="background: var(--primary)"></span><span>${escapeHtml(n)}</span></li>`).join('')}
+                      </ul>
+                    </div>
+                    ${boxFrac > 0 ? `
+                      <div class="p-3 rounded-xl text-xs badge-success">
+                        <strong>Tomorrow's lunch tip:</strong> ${escapeHtml(a.storageTip || 'Box immediately before taking the first bite so the leftover portion stays appetizing.')}
+                      </div>
+                    ` : ''}
+                  </div>
+
+                  <!-- Estimated Macros Table (Whole vs Eaten Now) -->
+                  <div class="grid grid-cols-4 gap-2 text-center border-t border-[var(--border)] pt-3">
+                    <div class="p-2 rounded-lg bg-[var(--content)]">
+                      <div class="text-sm font-bold tabular text-[var(--foreground)]">${Math.round(a.protein * eatFrac)}g</div>
+                      <div class="text-[11px] text-[var(--muted-foreground)]">Protein</div>
+                    </div>
+                    <div class="p-2 rounded-lg bg-[var(--content)]">
+                      <div class="text-sm font-bold tabular text-[var(--foreground)]">${Math.round(a.carbs * eatFrac)}g</div>
+                      <div class="text-[11px] text-[var(--muted-foreground)]">Carbs</div>
+                    </div>
+                    <div class="p-2 rounded-lg bg-[var(--content)]">
+                      <div class="text-sm font-bold tabular text-[var(--foreground)]">${Math.round(a.sodium * eatFrac)}</div>
+                      <div class="text-[11px] text-[var(--muted-foreground)]">mg Na</div>
+                    </div>
+                    <div class="p-2 rounded-lg bg-[var(--content)]">
+                      <div class="text-sm font-bold tabular text-[var(--foreground)]">${(a.satFat * eatFrac).toFixed(1)}g</div>
+                      <div class="text-[11px] text-[var(--muted-foreground)]">Sat. fat</div>
+                    </div>
+                  </div>
+
+                  <!-- Commit Action Buttons -->
+                  <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                    <button id="commitSplitBtn" class="btn-primary flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold">
+                      ${boxFrac > 0
+                        ? `Log ${split === 'third' ? '2/3' : '1/2'} &amp; Save ${split === 'third' ? '1/3' : '1/2'} for Tomorrow's Lunch`
+                        : 'Log Whole Meal to Today'}
+                    </button>
+                    ${boxFrac > 0 ? `
+                      <button id="commitWholeInsteadBtn" class="btn-secondary py-2.5 px-3.5 rounded-xl text-xs font-semibold">Eat Whole Instead</button>
+                    ` : ''}
+                  </div>
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- VIEW 3: Meals & Tomorrow's Lunchbox ---
+    function renderLogView() {
+      const targets = computeTargets(state.profile);
+      const days = [0, -1, -2, -3, -4, -5, -6].map(dateKey);
+      const selectedMeals = state.meals.filter(m => m.date === state.selectedDay);
+      const tot = dayTotals(state.selectedDay);
+
+      return `
+        <div class="space-y-5 fade-in">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[var(--foreground)]">Meals &amp; Tomorrow's Lunchbox</h1>
+              <p class="text-sm text-[var(--muted-foreground)]">Track what you eat and rescue restaurant portions for easy lunches.</p>
+            </div>
+            <button id="openAddMealBtnLog" class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold">+ Log Meal</button>
+          </div>
+
+          <!-- Impact Stats Row -->
+          <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="card p-4">
+              <div class="text-xl font-bold tabular" style="color: var(--success)">$${state.cumulativeStats.moneySaved.toFixed(2)}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Total money saved</div>
+            </div>
+            <div class="card p-4">
+              <div class="text-xl font-bold tabular text-[var(--foreground)]">${state.cumulativeStats.mealsRescued}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Lunches rescued</div>
+            </div>
+            <div class="card p-4">
+              <div class="text-xl font-bold tabular text-[var(--foreground)]">${(state.cumulativeStats.foodWasteOz / 16).toFixed(1)} lbs</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Food saved from trash</div>
+            </div>
+            <div class="card p-4">
+              <div class="text-xl font-bold tabular" style="color: var(--primary)">${state.cumulativeStats.caloriesBalanced.toLocaleString()}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Overeating kcal paced</div>
+            </div>
+          </section>
+
+          <!-- Tomorrow's Lunchbox -->
+          <section class="card p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-base font-bold text-[var(--foreground)]">Tomorrow's Lunchbox (${state.lunchbox.length})</h2>
+                <p class="text-xs text-[var(--muted-foreground)]">Boxed thirdawai leftovers ready to log as lunch</p>
+              </div>
+              <button data-go="snap" class="text-xs font-semibold text-[var(--link)] hover:underline">+ Snap restaurant meal</button>
+            </div>
+            ${state.lunchbox.length === 0 ? `
+              <div class="soft-panel p-6 text-center text-xs text-[var(--muted-foreground)]">Nothing boxed yet. Snap a restaurant meal to save a third for tomorrow!</div>
+            ` : `
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                ${state.lunchbox.map(item => `
+                  <div class="soft-panel p-3.5 flex flex-col justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                      ${!item.noImage && item.image ? `
+                        <img src="${item.image}" alt="${escapeHtml(item.name)}" class="w-16 h-16 rounded-xl object-cover border border-[var(--border)] shrink-0" />
+                      ` : `
+                        <div class="w-16 h-16 rounded-xl border border-[var(--border)] flex items-center justify-center shrink-0" style="background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success);">
+                          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+                        </div>
+                      `}
+                      <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full badge-success">${escapeHtml(item.fractionLabel)}</span>
+                          <span class="text-[11px] text-[var(--muted-foreground)]">Saved ${formatShortDate(item.savedDate)}</span>
+                        </div>
+                        <div class="text-sm font-semibold text-[var(--foreground)] mt-1">${escapeHtml(item.name)}</div>
+                        <div class="text-xs text-[var(--muted-foreground)] tabular mt-0.5">${item.calories} kcal · ${item.protein || 0}g P · $${Number(item.moneySaved || 0).toFixed(2)} saved</div>
+                      </div>
+                    </div>
+                    ${item.storageTip ? `<div class="text-xs text-[var(--muted-foreground)] border-t border-[var(--card-border)] pt-2">${escapeHtml(item.storageTip)}</div>` : ''}
+                    <div class="flex items-center justify-between gap-2">
+                      <button data-delete-lunchbox="${item.id}" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--error)] font-medium">Discard</button>
+                      <button data-eat-lunchbox="${item.id}" class="btn-primary px-3 py-1.5 rounded-lg text-xs font-semibold">Eat for Today's Lunch</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </section>
+
+          <!-- Day Selector & Meal History -->
+          <section class="card p-5 space-y-4">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+              ${days.map(d => `
+                <button data-day="${d}" class="whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${state.selectedDay === d ? 'border-[var(--primary)] bg-[var(--content)] text-[var(--foreground)]' : 'border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}">
+                  ${formatShortDate(d)}
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+              <div class="text-sm font-semibold text-[var(--foreground)]">${formatShortDate(state.selectedDay)} Total: <span class="tabular">${tot.calories.toLocaleString()}</span> / ${targets.calories.toLocaleString()} kcal</div>
+              <div class="text-xs text-[var(--muted-foreground)] tabular">${tot.protein}g P · ${tot.carbs}g C · ${tot.fat}g F · ${tot.sodium} mg Na</div>
+            </div>
+
+            ${selectedMeals.length === 0 ? `
+              <div class="soft-panel p-6 text-center text-xs text-[var(--muted-foreground)]">No meals recorded for ${formatShortDate(state.selectedDay)}.</div>
+            ` : `
+              <div class="divide-y divide-[var(--border)]">
+                ${selectedMeals.map(m => `
+                  <div class="py-2.5 flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2">
+                        <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-[var(--content)] text-[var(--muted-foreground)]">${escapeHtml(m.type)}</span>
+                        ${m.source === 'thirdawai' ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full badge-success">thirdawai portion</span>` : ''}
+                        ${m.source === 'lunchbox' ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full badge-primary">lunchbox rescued</span>` : ''}
+                      </div>
+                      <div class="text-sm font-medium text-[var(--foreground)] mt-1 truncate">${escapeHtml(m.name)}</div>
+                      <div class="text-xs text-[var(--muted-foreground)] tabular">${m.protein || 0}g protein · ${m.fiber || 0}g fiber · ${m.sodium || 0} mg sodium</div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <span class="text-sm font-bold tabular text-[var(--foreground)]">${m.calories} kcal</span>
+                      <button data-delete-meal="${m.id}" class="text-[var(--muted-foreground)] hover:text-[var(--error)] text-xs p-1" aria-label="Delete meal">✕</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </section>
+        </div>
+      `;
+    }
+
+    // --- VIEW 4: AI Meal Plan ---
+    function generateSmartMealPlan() {
+      const targets = computeTargets(state.profile);
+      const firstLunch = state.lunchbox[0];
+      const dining = state.mealPlanDiningOut || 'Italian';
+
+      const dinners = {
+        Italian: { name: 'Fettuccine Bolognese (2/3 portion + side salad)', calories: 720, protein: 30, carbs: 74, fat: 32, satFat: 11, fiber: 7, sodium: 960, tip: 'Ask for the box when the plate arrives — take a third away for lunch the day after tomorrow!' },
+        Burger: { name: 'Cheeseburger & Half Fries (thirdawai split)', calories: 680, protein: 28, carbs: 54, fat: 38, satFat: 12, fiber: 4, sodium: 940, tip: 'Box half the fries & a third of the burger right away to stay in budget.' },
+        Salmon: { name: 'Grilled Salmon Grain Bowl (whole bowl)', calories: 590, protein: 36, carbs: 48, fat: 27, satFat: 4.5, fiber: 9, sodium: 680, tip: 'Balanced enough to enjoy the entire bowl guilt-free!' },
+        Mexican: { name: 'Chicken Fajita Plate (2/3 portion, extra salsa)', calories: 640, protein: 42, carbs: 56, fat: 24, satFat: 6, fiber: 10, sodium: 890, tip: 'Save one-third of the rice, beans, and chicken for tomorrow’s quick burrito bowl.' }
+      };
+      const dinner = dinners[dining] || dinners.Italian;
+
+      const lunch = firstLunch ? {
+        type: 'Lunch (Rescued)',
+        name: `${firstLunch.name} (from lunchbox)`,
+        calories: firstLunch.calories,
+        protein: firstLunch.protein || 16,
+        carbs: firstLunch.carbs || 38,
+        fat: firstLunch.fat || 12,
+        fiber: firstLunch.fiber || 4,
+        sodium: firstLunch.sodium || 480,
+        satFat: firstLunch.satFat || 4,
+        tip: firstLunch.storageTip || 'Enjoy your saved restaurant leftover—$0 spent tomorrow!',
+        isRescued: true
+      } : {
+        type: 'Lunch',
+        name: 'Mediterranean Chickpea & Chicken Wrap',
+        calories: 470,
+        protein: 32,
+        carbs: 48,
+        fat: 16,
+        fiber: 9,
+        sodium: 620,
+        satFat: 3.5,
+        tip: 'High fiber & lean protein keeps afternoon energy steady before dinner out.'
+      };
+
+      const remainingForBreakfastAndSnack = Math.max(420, targets.calories - dinner.calories - lunch.calories);
+      const bfastCal = Math.round(remainingForBreakfastAndSnack * 0.65 / 10) * 10;
+      const snackCal = Math.max(120, remainingForBreakfastAndSnack - bfastCal);
+
+      return {
+        target: targets.calories,
+        dining,
+        meals: [
+          {
+            type: 'Breakfast',
+            name: bfastCal >= 380 ? 'Two-Egg Veggie Scramble, Whole Wheat Toast & Berries' : 'Greek Yogurt, Blueberries & Chia Seeds',
+            calories: bfastCal,
+            protein: bfastCal >= 380 ? 24 : 20,
+            carbs: bfastCal >= 380 ? 34 : 26,
+            fat: bfastCal >= 380 ? 15 : 8,
+            fiber: 6,
+            sodium: 280,
+            satFat: 3.5,
+            tip: 'Front-load protein and fiber so you arrive at dinner hungry, not ravenous.'
+          },
+          lunch,
+          {
+            type: 'Afternoon Snack',
+            name: snackCal >= 210 ? 'Crisp Apple & 1 tbsp Almond Butter' : 'Handful of Almonds & Baby Carrots',
+            calories: snackCal,
+            protein: 6,
+            carbs: snackCal >= 210 ? 24 : 12,
+            fat: 10,
+            fiber: 4,
+            sodium: 70,
+            satFat: 1.5,
+            tip: 'Keeps blood sugar calm so portion control feels effortless.'
+          },
+          {
+            type: `Dinner Out (${dining})`,
+            ...dinner,
+            isDinnerOut: true
+          }
+        ]
+      };
+    }
+
+    function renderPlanView() {
+      const plan = state.customMealPlan || generateSmartMealPlan();
+      const totalPlanned = plan.meals.reduce((s, m) => s + m.calories, 0);
+      const totalProtein = plan.meals.reduce((s, m) => s + (m.protein || 0), 0);
+      const totalSodium = plan.meals.reduce((s, m) => s + (m.sodium || 0), 0);
+      const targets = computeTargets(state.profile);
+
+      return `
+        <div class="space-y-5 fade-in">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[var(--foreground)]">AI Meal Plan with thirdawai</h1>
+              <p class="text-sm text-[var(--muted-foreground)] mt-0.5">
+                Automatically slots your saved leftovers into lunch and leaves room for the restaurant dinner you actually want.
+              </p>
+            </div>
+            <button id="regenPlanBtn" class="btn-secondary px-3.5 py-2 rounded-xl text-xs font-semibold">Refresh Plan</button>
+          </div>
+
+          <!-- Dining Out Tonight selector -->
+          <div class="card p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-semibold text-[var(--foreground)]">Where are you eating out tomorrow night?</div>
+              <span class="text-xs text-[var(--muted-foreground)] tabular">Plan total: <strong class="text-[var(--foreground)]">${totalPlanned.toLocaleString()}</strong> / ${targets.calories.toLocaleString()} kcal</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              ${['Italian', 'Burger', 'Salmon', 'Mexican'].map(d => `
+                <button data-dining="${d}" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition ${state.mealPlanDiningOut === d ? 'border-[var(--primary)] badge-primary' : 'border-[var(--border)] bg-[var(--content)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}">
+                  ${d === 'Italian' ? 'Italian Bistro' : d === 'Burger' ? 'Burger & Fries' : d === 'Salmon' ? 'Salmon Bowl' : 'Mexican Grill'}
+                </button>
+              `).join('')}
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center pt-1">
+              <div class="soft-panel py-2 px-2">
+                <div class="text-sm font-bold tabular text-[var(--foreground)]">${totalPlanned.toLocaleString()} kcal</div>
+                <div class="text-[11px] text-[var(--muted-foreground)]">Daily target ${targets.calories.toLocaleString()}</div>
+              </div>
+              <div class="soft-panel py-2 px-2">
+                <div class="text-sm font-bold tabular text-[var(--foreground)]">${totalProtein}g</div>
+                <div class="text-[11px] text-[var(--muted-foreground)]">Protein (goal ${targets.protein}g)</div>
+              </div>
+              <div class="soft-panel py-2 px-2">
+                <div class="text-sm font-bold tabular" style="color: ${totalSodium <= targets.sodium ? 'var(--success)' : 'var(--warning)'}">${totalSodium.toLocaleString()} mg</div>
+                <div class="text-[11px] text-[var(--muted-foreground)]">Sodium (&lt;2,300 mg)</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Planned Day Meals -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${plan.meals.map((m, idx) => `
+              <div class="card p-4 flex flex-col justify-between gap-3">
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${m.isRescued ? 'badge-success' : m.isDinnerOut ? 'badge-warning' : 'bg-[var(--content)] text-[var(--muted-foreground)]'}">${escapeHtml(m.type)}</span>
+                    <span class="text-sm font-bold tabular text-[var(--foreground)]">${m.calories} kcal</span>
+                  </div>
+                  <h2 class="text-sm font-bold text-[var(--foreground)] leading-snug">${escapeHtml(m.name)}</h2>
+                  <div class="text-xs text-[var(--muted-foreground)] tabular">${m.protein || 0}g protein · ${m.carbs || 0}g carbs · ${m.fiber || 0}g fiber · ${m.sodium || 0} mg Na</div>
+                  <p class="text-xs text-[var(--muted-foreground)] leading-relaxed pt-1 border-t border-[var(--border)]">${escapeHtml(m.tip || '')}</p>
+                </div>
+                <div class="flex justify-end">
+                  <button data-add-plan-idx="${idx}" class="btn-secondary px-3 py-1.5 rounded-lg text-xs font-semibold">Add to Today's Log</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Why this beats GLP-1 yo-yo dieting -->
+          <div class="card p-5 space-y-2">
+            <h2 class="text-sm font-bold text-[var(--foreground)]">Why sustainable thirdawai pacing lasts</h2>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              Instead of relying solely on appetite suppressants that often rebound when stopped, thirdawai builds one simple, enjoyable reflex at restaurants: <strong>ask for a box when the plate lands and save a third for tomorrow's lunch</strong>. You still eat the foods you crave—with smaller portions, lower food bills, zero waste, and steady USDA-aligned progress.
+            </p>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- VIEW 5: Profile & Health Chart ---
+    function renderProfileView() {
+      const p = state.profile;
+      const targets = computeTargets(p);
+      const isImp = state.unitSystem === 'imperial';
+      const heightDisplay = isImp ? Math.floor(Math.round(p.heightCm / 2.54) / 12) : Math.round(p.heightCm);
+      const heightInDisplay = isImp ? Math.round(p.heightCm / 2.54) % 12 : 0;
+      const weightDisplay = isImp ? (p.weightKg * 2.20462).toFixed(1) : p.weightKg.toFixed(1);
+      const goalDisplay = isImp ? (p.goalWeightKg * 2.20462).toFixed(1) : p.goalWeightKg.toFixed(1);
+
+      return `
+        <div class="space-y-5 fade-in">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[var(--foreground)]">Profile &amp; Health Chart</h1>
+              <p class="text-sm text-[var(--muted-foreground)]">Your age, height, approximate weight, and USDA Dietary Guidelines targets.</p>
+            </div>
+            <div class="inline-flex items-center p-1 rounded-xl border border-[var(--border)] bg-[var(--card)] text-xs">
+              <button data-unit="imperial" class="px-3 py-1.5 rounded-lg font-semibold ${isImp ? 'bg-[var(--content)] text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">lbs / ft</button>
+              <button data-unit="metric" class="px-3 py-1.5 rounded-lg font-semibold ${!isImp ? 'bg-[var(--content)] text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">kg / cm</button>
+            </div>
+          </div>
+
+          <!-- Top summary metrics -->
+          <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="card p-4">
+              <div class="text-xl font-bold tabular" style="color: var(--primary)">${targets.calories.toLocaleString()}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Daily kcal target</div>
+            </div>
+            <div class="card p-4">
+              <div class="text-xl font-bold tabular text-[var(--foreground)]">${fmtWeight(p.weightKg)}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Goal ${fmtWeight(p.goalWeightKg)}</div>
+            </div>
+            <div class="card p-4">
+              <div class="text-xl font-bold tabular text-[var(--foreground)]">${targets.bmi}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">BMI · ${targets.bmiLabel}</div>
+            </div>
+            <div class="card p-4">
+              <div class="text-xl font-bold tabular text-[var(--foreground)]">${targets.tdee.toLocaleString()}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Maintenance TDEE</div>
+            </div>
+          </section>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Profile Form -->
+            <form id="profileForm" class="card p-5 space-y-3.5 lg:col-span-5">
+              <h2 class="text-base font-bold text-[var(--foreground)]">Personal Profile</h2>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div class="col-span-2">
+                  <label for="pName" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">First name</label>
+                  <input id="pName" type="text" value="${escapeHtml(p.name)}" class="w-full px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label for="pAge" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Age (years)</label>
+                  <input id="pAge" type="number" min="18" max="105" value="${p.age}" class="w-full px-3 py-2 text-sm tabular" />
+                </div>
+                <div>
+                  <label for="pSex" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Formula basis</label>
+                  <select id="pSex" class="w-full px-3 py-2 text-sm">
+                    <option value="female" ${p.sex === 'female' ? 'selected' : ''}>Female</option>
+                    <option value="male" ${p.sex === 'male' ? 'selected' : ''}>Male</option>
+                    <option value="other" ${p.sex === 'other' ? 'selected' : ''}>Neutral midpoint</option>
+                  </select>
+                </div>
+              </div>
+
+              ${isImp ? `
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label for="pFt" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Height (ft)</label>
+                    <input id="pFt" type="number" min="4" max="7" value="${heightDisplay}" class="w-full px-3 py-2 text-sm tabular" />
+                  </div>
+                  <div>
+                    <label for="pIn" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Inches</label>
+                    <input id="pIn" type="number" min="0" max="11" value="${heightInDisplay}" class="w-full px-3 py-2 text-sm tabular" />
+                  </div>
+                </div>
+              ` : `
+                <div>
+                  <label for="pCm" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Height (cm)</label>
+                  <input id="pCm" type="number" min="120" max="230" value="${heightDisplay}" class="w-full px-3 py-2 text-sm tabular" />
+                </div>
+              `}
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label for="pWeight" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Approx. weight (${isImp ? 'lbs' : 'kg'})</label>
+                  <input id="pWeight" type="number" step="0.1" min="35" max="500" value="${weightDisplay}" class="w-full px-3 py-2 text-sm tabular" />
+                </div>
+                <div>
+                  <label for="pGoalWeight" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Goal weight (${isImp ? 'lbs' : 'kg'})</label>
+                  <input id="pGoalWeight" type="number" step="0.1" min="35" max="500" value="${goalDisplay}" class="w-full px-3 py-2 text-sm tabular" />
+                </div>
+              </div>
+
+              <div>
+                <label for="pActivity" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Daily activity</label>
+                <select id="pActivity" class="w-full px-3 py-2 text-sm">
+                  <option value="sedentary" ${p.activity === 'sedentary' ? 'selected' : ''}>Sedentary (mostly desk)</option>
+                  <option value="light" ${p.activity === 'light' ? 'selected' : ''}>Lightly active (1–3 days/wk)</option>
+                  <option value="moderate" ${p.activity === 'moderate' ? 'selected' : ''}>Moderately active (3–5 days/wk)</option>
+                  <option value="active" ${p.activity === 'active' ? 'selected' : ''}>Very active (6+ days/wk)</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="pPace" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Goal pace</label>
+                <select id="pPace" class="w-full px-3 py-2 text-sm">
+                  <option value="gentle" ${p.goalPace === 'gentle' ? 'selected' : ''}>Gentle loss (−350 kcal/day · Anti-yo-yo)</option>
+                  <option value="steady" ${p.goalPace === 'steady' ? 'selected' : ''}>Steady loss (−500 kcal/day)</option>
+                  <option value="maintain" ${p.goalPace === 'maintain' ? 'selected' : ''}>Maintain &amp; eat mindfully</option>
+                </select>
+              </div>
+
+              <button type="submit" class="btn-primary w-full py-2.5 rounded-xl text-sm font-semibold">Save Profile &amp; Recalculate</button>
+              <div class="text-xs text-[var(--muted-foreground)] leading-relaxed pt-1 border-t border-[var(--border)]">
+                Calculated via Mifflin-St Jeor + USDA 2020–2025 ranges: <strong class="text-[var(--foreground)]">${targets.protein}g</strong> protein, <strong class="text-[var(--foreground)]">${targets.carbs}g</strong> carbs, <strong class="text-[var(--foreground)]">${targets.fat}g</strong> fat, <strong class="text-[var(--foreground)]">${targets.fiber}g</strong> fiber, &lt;<strong class="text-[var(--foreground)]">${targets.sodium} mg</strong> sodium.
+              </div>
+            </form>
+
+            <!-- Charts Column -->
+            <div class="lg:col-span-7 space-y-4">
+              <!-- Weight Trend Chart -->
+              <div class="card p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 class="text-base font-bold text-[var(--foreground)]">Weight Trend</h2>
+                    <p class="text-xs text-[var(--muted-foreground)]">Steady, sustainable trajectory vs. goal (${fmtWeight(p.goalWeightKg)})</p>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <input id="logWeightInput" type="number" step="0.1" value="${weightDisplay}" class="w-20 px-2.5 py-1.5 text-xs tabular" aria-label="New weight entry" />
+                    <button id="logWeightBtn" type="button" class="btn-secondary px-2.5 py-1.5 rounded-lg text-xs font-semibold">Log</button>
+                  </div>
+                </div>
+                <div class="w-full overflow-x-auto">
+                  <canvas id="weightChart" height="210" class="w-full block"></canvas>
+                </div>
+              </div>
+
+              <!-- 7-Day Calorie Balance Chart -->
+              <div class="card p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 class="text-base font-bold text-[var(--foreground)]">7-Day Calorie Balance</h2>
+                    <p class="text-xs text-[var(--muted-foreground)]">Green bars mark days you used thirdawai portion pacing</p>
+                  </div>
+                  <span class="text-xs tabular text-[var(--muted-foreground)]">Target ${targets.calories.toLocaleString()} kcal</span>
+                </div>
+                <div class="w-full overflow-x-auto">
+                  <canvas id="calChart" height="190" class="w-full block"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- Canvas Charts (Theme-aware, redraw on themechange!) ---
+    function getThemeVar(name, fallback) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+    }
+
+    function drawCharts() {
+      const wCanvas = document.getElementById('weightChart');
+      const cCanvas = document.getElementById('calChart');
+      if (!wCanvas && !cCanvas) return;
+
+      const fg = getThemeVar('--foreground', '#1f2937');
+      const muted = getThemeVar('--muted-foreground', '#6b7280');
+      const border = getThemeVar('--border', '#e5e7eb');
+      const primary = getThemeVar('--primary', '#2563eb');
+      const success = getThemeVar('--success', '#16a34a');
+      const warning = getThemeVar('--warning', '#d97706');
+      const targets = computeTargets(state.profile);
+      const isImp = state.unitSystem === 'imperial';
+      const conv = v => isImp ? v * 2.20462 : v;
+
+      if (wCanvas) {
+        const dpr = window.devicePixelRatio || 1;
+        const rectW = Math.max(300, wCanvas.parentElement.clientWidth || 500);
+        const h = 210;
+        wCanvas.width = rectW * dpr;
+        wCanvas.height = h * dpr;
+        wCanvas.style.width = rectW + 'px';
+        wCanvas.style.height = h + 'px';
+        const ctx = wCanvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, rectW, h);
+
+        const hist = state.weightHistory.slice(-12);
+        const vals = hist.map(x => conv(x.weightKg));
+        const goalV = conv(state.profile.goalWeightKg);
+        const minV = Math.floor(Math.min(...vals, goalV) - 3);
+        const maxV = Math.ceil(Math.max(...vals, goalV) + 3);
+        const padL = 44, padR = 16, padT = 16, padB = 28;
+        const cw = rectW - padL - padR;
+        const ch = h - padT - padB;
+        const xFor = i => hist.length === 1 ? padL + cw / 2 : padL + (i / (hist.length - 1)) * cw;
+        const yFor = v => padT + ((maxV - v) / Math.max(1, maxV - minV)) * ch;
+
+        // Horizontal grid lines
+        ctx.font = '12px system-ui, -apple-system, sans-serif';
+        ctx.strokeStyle = border;
+        ctx.lineWidth = 1;
+        ctx.fillStyle = muted;
+        for (let t = 0; t <= 4; t++) {
+          const val = minV + ((maxV - minV) * t) / 4;
+          const y = yFor(val);
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(rectW - padR, y);
+          ctx.stroke();
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(Math.round(val).toString(), padL - 8, y);
+        }
+
+        // Goal dashed line
+        const gy = yFor(goalV);
+        ctx.save();
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = success;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(padL, gy);
+        ctx.lineTo(rectW - padR, gy);
+        ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = success;
+        ctx.textAlign = 'right';
+        ctx.fillText(`Goal ${goalV.toFixed(0)} ${isImp ? 'lb' : 'kg'}`, rectW - padR, gy - 8);
+
+        // Area fill under trend
+        ctx.beginPath();
+        hist.forEach((pt, i) => {
+          const x = xFor(i), y = yFor(conv(pt.weightKg));
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.lineTo(xFor(hist.length - 1), h - padB);
+        ctx.lineTo(xFor(0), h - padB);
+        ctx.closePath();
+        ctx.fillStyle = primary;
+        ctx.globalAlpha = 0.12;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        // Trend line
+        ctx.beginPath();
+        ctx.strokeStyle = primary;
+        ctx.lineWidth = 2.4;
+        ctx.lineJoin = 'round';
+        hist.forEach((pt, i) => {
+          const x = xFor(i), y = yFor(conv(pt.weightKg));
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        // Points + X labels
+        hist.forEach((pt, i) => {
+          const x = xFor(i), y = yFor(conv(pt.weightKg));
+          ctx.beginPath();
+          ctx.arc(x, y, 4, 0, Math.PI * 2);
+          ctx.fillStyle = primary;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = getThemeVar('--card', '#fff');
+          ctx.stroke();
+
+          if (i === 0 || i === hist.length - 1 || i === Math.floor(hist.length / 2)) {
+            ctx.fillStyle = muted;
+            ctx.textAlign = i === 0 ? 'left' : i === hist.length - 1 ? 'right' : 'center';
+            ctx.textBaseline = 'top';
+            ctx.fillText(formatShortDate(pt.date), x, h - padB + 8);
+          }
+        });
+      }
+
+      if (cCanvas) {
+        const dpr = window.devicePixelRatio || 1;
+        const rectW = Math.max(300, cCanvas.parentElement.clientWidth || 500);
+        const h = 190;
+        cCanvas.width = rectW * dpr;
+        cCanvas.height = h * dpr;
+        cCanvas.style.width = rectW + 'px';
+        cCanvas.style.height = h + 'px';
+        const ctx = cCanvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, rectW, h);
+
+        const days = [-6, -5, -4, -3, -2, -1, 0].map(dateKey);
+        const totals = days.map(d => ({
+          date: d,
+          kcal: dayTotals(d).calories,
+          usedThird: state.meals.some(m => m.date === d && (m.source === 'thirdawai' || m.source === 'lunchbox'))
+        }));
+        const maxVal = Math.max(targets.calories * 1.25, ...totals.map(x => x.kcal)) + 100;
+        const padL = 46, padR = 14, padT = 16, padB = 28;
+        const cw = rectW - padL - padR;
+        const ch = h - padT - padB;
+        const slot = cw / days.length;
+        const barW = Math.min(38, slot * 0.58);
+        const yFor = v => padT + ((maxVal - v) / maxVal) * ch;
+
+        ctx.font = '12px system-ui, -apple-system, sans-serif';
+        ctx.strokeStyle = border;
+        ctx.fillStyle = muted;
+        [0, 0.5, 1].forEach(f => {
+          const v = Math.round((maxVal * f) / 100) * 100;
+          const y = yFor(v);
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(rectW - padR, y);
+          ctx.stroke();
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(v.toString(), padL - 6, y);
+        });
+
+        totals.forEach((d, i) => {
+          const cx = padL + i * slot + slot / 2;
+          const top = yFor(d.kcal);
+          const bh = Math.max(2, h - padB - top);
+          ctx.fillStyle = d.kcal > targets.calories + 120 ? warning : d.usedThird ? success : primary;
+          ctx.globalAlpha = 0.88;
+          ctx.beginPath();
+          ctx.roundRect ? ctx.roundRect(cx - barW / 2, top, barW, bh, [6, 6, 0, 0]) : ctx.rect(cx - barW / 2, top, barW, bh);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+
+          ctx.fillStyle = muted;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillText(d.date === dateKey(0) ? 'Today' : formatShortDate(d.date).split(' ').slice(-1)[0], cx, h - padB + 8);
+        });
+
+        // Target line
+        const ty = yFor(targets.calories);
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = fg;
+        ctx.globalAlpha = 0.65;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(padL, ty);
+        ctx.lineTo(rectW - padR, ty);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // --- Event Wiring ---
+    function bindViewEvents() {
+      // In-view navigation buttons
+      document.querySelectorAll('[data-go]').forEach(el => {
+        el.addEventListener('click', () => {
+          state.activeTab = el.dataset.go;
+          saveState();
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+
+      // Open add meal modal
+      ['openAddMealBtn', 'openAddMealBtnLog'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.addEventListener('click', openAddMealModal);
+      });
+
+      // Delete meal
+      document.querySelectorAll('[data-delete-meal]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.deleteMeal;
+          state.meals = state.meals.filter(m => m.id !== id);
+          saveState();
+          render();
+          showToast('Meal removed');
+        });
+      });
+
+      // Eat lunchbox item for today's lunch
+      document.querySelectorAll('[data-eat-lunchbox]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.eatLunchbox;
+          const item = state.lunchbox.find(x => x.id === id);
+          if (!item) return;
+          state.meals.push({
+            id: 'm_' + Date.now(),
+            date: dateKey(0),
+            type: 'Lunch',
+            name: `${item.name} (${item.fractionLabel})`,
+            calories: item.calories,
+            protein: item.protein || 0,
+            carbs: item.carbs || 0,
+            fat: item.fat || 0,
+            satFat: item.satFat || 0,
+            fiber: item.fiber || 0,
+            sodium: item.sodium || 0,
+            source: 'lunchbox'
+          });
+          state.lunchbox = state.lunchbox.filter(x => x.id !== id);
+          saveState();
+          render();
+          showToast(`Logged ${item.name} for today's lunch!`);
+        });
+      });
+
+      // Discard lunchbox item
+      document.querySelectorAll('[data-delete-lunchbox]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.lunchbox = state.lunchbox.filter(x => x.id !== btn.dataset.deleteLunchbox);
+          saveState();
+          render();
+          showToast('Removed from lunchbox', 'warning');
+        });
+      });
+
+      // Day selector in Log view
+      document.querySelectorAll('[data-day]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedDay = btn.dataset.day;
+          render();
+        });
+      });
+
+      // SNAP VIEW EVENTS
+      const dropZone = document.getElementById('dropZone');
+      const fileInput = document.getElementById('photoFileInput');
+      if (dropZone && fileInput) {
+        dropZone.addEventListener('click', () => fileInput.click());
+        dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drop-active'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drop-active'));
+        dropZone.addEventListener('drop', e => {
+          e.preventDefault();
+          dropZone.classList.remove('drop-active');
+          const file = e.dataTransfer?.files?.[0];
+          if (file) handleUploadedPhoto(file);
+        });
+        fileInput.addEventListener('change', e => {
+          const file = e.target.files?.[0];
+          if (file) handleUploadedPhoto(file);
+        });
+      }
+
+      document.querySelectorAll('[data-sample]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const s = SAMPLE_MEALS.find(m => m.id === btn.dataset.sample);
+          if (!s) return;
+          snapState.selectedSampleId = s.id;
+          snapState.imageDataUrl = s.image;
+          snapState.imageMime = 'image/jpeg';
+          snapState.menuPrice = s.price;
+          snapState.analysis = null;
+          snapState.errorNote = '';
+          render();
+        });
+      });
+
+      const snapType = document.getElementById('snapMealType');
+      if (snapType) snapType.addEventListener('change', e => { snapState.mealType = e.target.value; });
+      const snapPrice = document.getElementById('snapPrice');
+      if (snapPrice) snapPrice.addEventListener('input', e => { snapState.menuPrice = Number(e.target.value) || 0; });
+      const snapNote = document.getElementById('snapNote');
+      if (snapNote) snapNote.addEventListener('input', e => { snapState.userNote = e.target.value; });
+
+      const askBtn = document.getElementById('askGeminiBtn');
+      if (askBtn) askBtn.addEventListener('click', runMealAnalysis);
+
+      const snapSettingsShortcut = document.getElementById('snapSettingsShortcut');
+      if (snapSettingsShortcut) snapSettingsShortcut.addEventListener('click', openSettingsModal);
+
+      document.querySelectorAll('[data-split]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          snapState.chosenSplit = btn.dataset.split;
+          render();
+        });
+      });
+
+      const commitSplit = document.getElementById('commitSplitBtn');
+      if (commitSplit && snapState.analysis) {
+        commitSplit.addEventListener('click', () => commitMealSplit(snapState.chosenSplit || snapState.analysis.recommended));
+      }
+      const commitWhole = document.getElementById('commitWholeInsteadBtn');
+      if (commitWhole && snapState.analysis) {
+        commitWhole.addEventListener('click', () => commitMealSplit('whole'));
+      }
+
+      // PLAN VIEW EVENTS
+      document.querySelectorAll('[data-dining]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.mealPlanDiningOut = btn.dataset.dining;
+          state.customMealPlan = null;
+          saveState();
+          render();
+        });
+      });
+      const regenBtn = document.getElementById('regenPlanBtn');
+      if (regenBtn) {
+        regenBtn.addEventListener('click', () => {
+          state.customMealPlan = null;
+          render();
+          showToast('Meal plan refreshed with your USDA targets');
+        });
+      }
+      document.querySelectorAll('[data-add-plan-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const plan = state.customMealPlan || generateSmartMealPlan();
+          const m = plan.meals[Number(btn.dataset.addPlanIdx)];
+          if (!m) return;
+          state.meals.push({
+            id: 'm_' + Date.now(),
+            date: dateKey(0),
+            type: m.type.includes('Breakfast') ? 'Breakfast' : m.type.includes('Lunch') ? 'Lunch' : m.type.includes('Snack') ? 'Snack' : 'Dinner',
+            name: m.name,
+            calories: m.calories,
+            protein: m.protein || 0,
+            carbs: m.carbs || 0,
+            fat: m.fat || 0,
+            satFat: m.satFat || 0,
+            fiber: m.fiber || 0,
+            sodium: m.sodium || 0,
+            source: m.isRescued ? 'lunchbox' : 'logged'
+          });
+          saveState();
+          showToast(`Added "${m.name}" to today's log`);
+        });
+      });
+
+      // PROFILE VIEW EVENTS
+      document.querySelectorAll('[data-unit]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.unitSystem = btn.dataset.unit;
+          saveState();
+          render();
+        });
+      });
+
+      const pForm = document.getElementById('profileForm');
+      if (pForm) {
+        pForm.addEventListener('submit', e => {
+          e.preventDefault();
+          const isImp = state.unitSystem === 'imperial';
+          state.profile.name = document.getElementById('pName').value.trim() || 'Friend';
+          state.profile.age = Number(document.getElementById('pAge').value) || 35;
+          state.profile.sex = document.getElementById('pSex').value;
+          if (isImp) {
+            const ft = Number(document.getElementById('pFt').value) || 5;
+            const inch = Number(document.getElementById('pIn').value) || 6;
+            state.profile.heightCm = (ft * 12 + inch) * 2.54;
+            state.profile.weightKg = (Number(document.getElementById('pWeight').value) || 160) / 2.20462;
+            state.profile.goalWeightKg = (Number(document.getElementById('pGoalWeight').value) || 150) / 2.20462;
+          } else {
+            state.profile.heightCm = Number(document.getElementById('pCm').value) || 170;
+            state.profile.weightKg = Number(document.getElementById('pWeight').value) || 72;
+            state.profile.goalWeightKg = Number(document.getElementById('pGoalWeight').value) || 68;
+          }
+          state.profile.activity = document.getElementById('pActivity').value;
+          state.profile.goalPace = document.getElementById('pPace').value;
+          saveState();
+          render();
+          showToast('Profile saved & USDA targets updated');
+        });
+      }
+
+      const logWBtn = document.getElementById('logWeightBtn');
+      if (logWBtn) {
+        logWBtn.addEventListener('click', () => {
+          const val = Number(document.getElementById('logWeightInput').value);
+          if (!val || val <= 20) return;
+          const kg = state.unitSystem === 'imperial' ? val / 2.20462 : val;
+          state.profile.weightKg = kg;
+          const t0 = dateKey(0);
+          const existing = state.weightHistory.find(x => x.date === t0);
+          if (existing) existing.weightKg = kg;
+          else state.weightHistory.push({ date: t0, weightKg: kg });
+          saveState();
+          render();
+          showToast(`Logged ${fmtWeight(kg)} on health chart`);
+        });
+      }
+
+      if (state.activeTab === 'profile') {
+        requestAnimationFrame(drawCharts);
+      }
+    }
+
+    function handleUploadedPhoto(file) {
+      if (!file.type.startsWith('image/')) {
+        showToast('Please choose an image file', 'warning');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = ev => {
+        // Compress slightly for clean local Gemini payload
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 900;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          snapState.imageDataUrl = canvas.toDataURL('image/jpeg', 0.82);
+          snapState.imageMime = 'image/jpeg';
+          snapState.selectedSampleId = null;
+          snapState.analysis = null;
+          snapState.errorNote = '';
+          render();
+          showToast('Photo ready — tap Ask Gemini!');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function commitMealSplit(split) {
+      const a = snapState.analysis;
+      if (!a) return;
+      const boxFrac = split === 'whole' ? 0 : split === 'third' ? 1 / 3 : 0.5;
+      const eatFrac = 1 - boxFrac;
+      const portionTag = split === 'whole' ? '' : split === 'third' ? ' (2/3 eaten)' : ' (1/2 eaten)';
+
+      state.meals.push({
+        id: 'm_' + Date.now(),
+        date: dateKey(0),
+        type: snapState.mealType,
+        name: `${a.title}${portionTag}`,
+        calories: Math.round(a.calories * eatFrac),
+        protein: Math.round(a.protein * eatFrac),
+        carbs: Math.round(a.carbs * eatFrac),
+        fat: Math.round(a.fat * eatFrac),
+        satFat: +(a.satFat * eatFrac).toFixed(1),
+        fiber: +(a.fiber * eatFrac).toFixed(1),
+        sodium: Math.round(a.sodium * eatFrac),
+        source: boxFrac > 0 ? 'thirdawai' : 'logged',
+        thirdawaiSaved: boxFrac > 0
+      });
+
+      if (boxFrac > 0) {
+        const savedCals = Math.round(a.calories * boxFrac);
+        const savedMoney = +(a.price * boxFrac).toFixed(2);
+        const savedOz = +((a.weightOz || 14) * boxFrac).toFixed(1);
+        state.lunchbox.unshift({
+          id: 'lb_' + Date.now(),
+          name: a.title,
+          fractionLabel: split === 'third' ? '1/3 boxed' : '1/2 boxed',
+          calories: savedCals,
+          protein: Math.round(a.protein * boxFrac),
+          carbs: Math.round(a.carbs * boxFrac),
+          fat: Math.round(a.fat * boxFrac),
+          satFat: +(a.satFat * boxFrac).toFixed(1),
+          fiber: +(a.fiber * boxFrac).toFixed(1),
+          sodium: Math.round(a.sodium * boxFrac),
+          moneySaved: savedMoney,
+          weightOz: savedOz,
+          caloriesSaved: savedCals,
+          savedDate: dateKey(0),
+          storageTip: a.storageTip || 'Store covered in the fridge for tomorrow’s lunch.',
+          image: snapState.imageDataUrl,
+          noImage: false
+        });
+        state.cumulativeStats.mealsRescued += 1;
+        state.cumulativeStats.moneySaved = +(state.cumulativeStats.moneySaved + savedMoney).toFixed(2);
+        state.cumulativeStats.foodWasteOz = +(state.cumulativeStats.foodWasteOz + savedOz).toFixed(1);
+        state.cumulativeStats.caloriesBalanced += savedCals;
+        showToast(`Logged! Saved ${savedCals} kcal & $${savedMoney.toFixed(2)} for tomorrow's lunch.`);
+      } else {
+        showToast(`Logged full meal (${a.calories} kcal) to today!`);
+      }
+
+      saveState();
+      state.activeTab = 'today';
+      state.selectedDay = dateKey(0);
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function render() {
+      updateHeaderChrome();
+      const main = document.getElementById('appMain');
+      if (state.activeTab === 'today') main.innerHTML = renderTodayView();
+      else if (state.activeTab === 'snap') main.innerHTML = renderSnapView();
+      else if (state.activeTab === 'log') main.innerHTML = renderLogView();
+      else if (state.activeTab === 'plan') main.innerHTML = renderPlanView();
+      else if (state.activeTab === 'profile') main.innerHTML = renderProfileView();
+      bindViewEvents();
+    }
+
+    // --- Modals & Global Controls ---
+    function openSettingsModal() {
+      document.getElementById('geminiKeyInput').value = apiKey;
+      const modal = document.getElementById('settingsModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    function closeSettingsModal() {
+      const modal = document.getElementById('settingsModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+    function openAddMealModal() {
+      const chips = document.getElementById('quickAddChips');
+      chips.innerHTML = QUICK_ADD_MEALS.map((q, i) => `
+        <button type="button" data-quick="${i}" class="px-2.5 py-1 rounded-full text-xs border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:border-[var(--primary)]">
+          ${escapeHtml(q.name)} · ${q.calories}
+        </button>
+      `).join('');
+      chips.querySelectorAll('[data-quick]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const q = QUICK_ADD_MEALS[Number(btn.dataset.quick)];
+          document.getElementById('mName').value = q.name;
+          document.getElementById('mType').value = q.type;
+          document.getElementById('mCalories').value = q.calories;
+          document.getElementById('mProtein').value = q.protein;
+          document.getElementById('mCarbs').value = q.carbs;
+          document.getElementById('mFat').value = q.fat;
+          document.getElementById('mFiber').value = q.fiber;
+          document.getElementById('mSodium').value = q.sodium;
+          document.getElementById('mSatFat').value = q.satFat;
+        });
+      });
+      const modal = document.getElementById('addMealModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    function closeAddMealModal() {
+      const modal = document.getElementById('addMealModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Wire static header/modal listeners once
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeTab = btn.dataset.tab;
+        saveState();
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+    document.getElementById('brandBtn').addEventListener('click', () => {
+      state.activeTab = 'today';
+      saveState();
+      render();
+    });
+    document.getElementById('quickSnapHeaderBtn').addEventListener('click', () => {
+      state.activeTab = 'snap';
+      saveState();
+      render();
+    });
+    document.getElementById('openSettingsBtn').addEventListener('click', openSettingsModal);
+    document.getElementById('closeSettingsBtn').addEventListener('click', closeSettingsModal);
+    document.getElementById('saveKeyBtn').addEventListener('click', () => {
+      apiKey = document.getElementById('geminiKeyInput').value.trim();
+      if (apiKey) localStorage.setItem(API_KEY_STORAGE, apiKey);
+      else localStorage.removeItem(API_KEY_STORAGE);
+      closeSettingsModal();
+      updateHeaderChrome();
+      if (state.activeTab === 'snap') render();
+      showToast(apiKey ? 'Live Gemini 2.5 Flash enabled' : 'Switched to Demo Preview mode');
+    });
+    document.getElementById('clearKeyBtn').addEventListener('click', () => {
+      apiKey = '';
+      localStorage.removeItem(API_KEY_STORAGE);
+      document.getElementById('geminiKeyInput').value = '';
+      closeSettingsModal();
+      updateHeaderChrome();
+      if (state.activeTab === 'snap') render();
+      showToast('Using built-in Demo Preview engine');
+    });
+    document.getElementById('resetDemoBtn').addEventListener('click', () => {
+      state = buildDefaultState();
+      saveState();
+      snapState.analysis = null;
+      snapState.selectedSampleId = 'pasta';
+      snapState.imageDataUrl = SAMPLE_PHOTOS.pasta;
+      closeSettingsModal();
+      render();
+      showToast('Demo data reset');
+    });
+
+    document.getElementById('closeAddMealBtn').addEventListener('click', closeAddMealModal);
+    document.getElementById('cancelAddMealBtn').addEventListener('click', closeAddMealModal);
+    document.getElementById('manualMealForm').addEventListener('submit', e => {
+      e.preventDefault();
+      state.meals.push({
+        id: 'm_' + Date.now(),
+        date: state.activeTab === 'log' ? state.selectedDay : dateKey(0),
+        type: document.getElementById('mType').value,
+        name: document.getElementById('mName').value.trim(),
+        calories: Number(document.getElementById('mCalories').value) || 0,
+        protein: Number(document.getElementById('mProtein').value) || 0,
+        carbs: Number(document.getElementById('mCarbs').value) || 0,
+        fat: Number(document.getElementById('mFat').value) || 0,
+        fiber: Number(document.getElementById('mFiber').value) || 0,
+        sodium: Number(document.getElementById('mSodium').value) || 0,
+        satFat: Number(document.getElementById('mSatFat').value) || 0,
+        source: 'logged'
+      });
+      saveState();
+      closeAddMealModal();
+      e.target.reset();
+      render();
+      showToast('Meal logged!');
+    });
+
+    // Live theme & resize redraw for canvas charts
+    window.addEventListener('themechange', () => {
+      if (state.activeTab === 'profile') drawCharts();
+    });
+    window.addEventListener('resize', () => {
+      if (state.activeTab === 'profile') drawCharts();
+    });
+
+    // Close modals on backdrop click
+    ['settingsModal', 'addMealModal'].forEach(id => {
+      const m = document.getElementById(id);
+      m.addEventListener('click', e => {
+        if (e.target === m) {
+          m.classList.add('hidden');
+          m.classList.remove('flex');
+        }
+      });
+    });
+
+    // Initial render
+    render();
+  </script>
+  <footer class="max-w-5xl mx-auto px-4 sm:px-6 pb-8 pt-2 text-center text-xs text-[var(--muted-foreground)]">
+    <strong>thirdawai.com</strong> — Eat what you want with smaller portions. Take a third away for tomorrow's lunch. Educational nutrition guidance based on USDA 2020–2025 Dietary Guidelines; not medical advice.
+  </footer>
+</body>
+</html>
