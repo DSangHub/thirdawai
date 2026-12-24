@@ -1,0 +1,31 @@
+{
+  "name": "thirdawai",
+  "version": "2.0.0",
+  "description": "thirdawai.com — Full-stack AI meal planning, Health Q&A, Gemini API backend, and partner eateries with built-in awai ordering.",
+  "main": "server.js",
+  "directories": {
+    "lib": "lib"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "check": "node --check server.js && node --check db.js && node --check lib/nutrition.js && node --check lib/gemini.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DSangHub/thirdawai.git"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/DSangHub/thirdawai/issues"
+  },
+  "homepage": "https://github.com/DSangHub/thirdawai#readme",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

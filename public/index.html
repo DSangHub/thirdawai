@@ -1,0 +1,1838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>thirdawai.com — Eat out, box a third, save tomorrow's lunch</title>
+  <meta name="description" content="Full-stack AI meal planning with backend user profiles, Health Q&A, server-side Gemini AI, and partner eateries with built-in awai kitchen boxing." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --background: #faf8f4;
+      --content: #f2eee6;
+      --card: #ffffff;
+      --card-border: #e6dfd3;
+      --border: #ddd5c7;
+      --foreground: #1e241f;
+      --muted-foreground: #5e665c;
+      --primary: #c46a3a;
+      --primary-foreground: #ffffff;
+      --secondary: #f2eee6;
+      --secondary-foreground: #1e241f;
+      --success: #2f7d55;
+      --warning: #b7791f;
+      --error: #c24136;
+      --link: #2f7d55;
+      --code-foreground: #9b4821;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #141714;
+        --content: #1d211d;
+        --card: #222722;
+        --card-border: #303730;
+        --border: #374037;
+        --foreground: #f2efe9;
+        --muted-foreground: #a5aea2;
+        --primary: #e0824f;
+        --primary-foreground: #16110d;
+        --secondary: #2a302a;
+        --secondary-foreground: #f2efe9;
+        --success: #4caf7b;
+        --warning: #e0a542;
+        --error: #e06a60;
+        --link: #66c493;
+        --code-foreground: #f0a177;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--background);
+      color: var(--foreground);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .fade-in { animation: fadeIn 0.24s ease-out both; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+    .soft-panel {
+      background: var(--content);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+    }
+    .tab-btn {
+      transition: color 0.16s ease, background-color 0.16s ease;
+    }
+    .tab-btn.active {
+      background: var(--card);
+      color: var(--foreground);
+      border-color: var(--border);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      transition: filter 0.15s ease, transform 0.12s ease;
+    }
+    .btn-primary:hover { filter: brightness(1.06); }
+    .btn-primary:active { transform: scale(0.985); }
+    .btn-success {
+      background: var(--success);
+      color: #ffffff;
+      transition: filter 0.15s ease, transform 0.12s ease;
+    }
+    .btn-success:hover { filter: brightness(1.06); }
+    .btn-secondary {
+      background: var(--secondary);
+      color: var(--secondary-foreground);
+      border: 1px solid var(--border);
+      transition: filter 0.15s ease, transform 0.12s ease;
+    }
+    .btn-secondary:hover { filter: brightness(0.97); }
+    input, select, textarea {
+      background: var(--background);
+      color: var(--foreground);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 22%, transparent);
+    }
+    .badge-success {
+      background: color-mix(in srgb, var(--success) 15%, transparent);
+      color: var(--success);
+      border: 1px solid color-mix(in srgb, var(--success) 32%, transparent);
+    }
+    .badge-warning {
+      background: color-mix(in srgb, var(--warning) 16%, transparent);
+      color: var(--warning);
+      border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent);
+    }
+    .badge-primary {
+      background: color-mix(in srgb, var(--primary) 14%, transparent);
+      color: var(--primary);
+      border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+    }
+    .badge-error {
+      background: color-mix(in srgb, var(--error) 14%, transparent);
+      color: var(--error);
+      border: 1px solid color-mix(in srgb, var(--error) 32%, transparent);
+    }
+    .meter-fill { transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+    .slice-group { transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+    .drop-active {
+      border-color: var(--primary) !important;
+      background: color-mix(in srgb, var(--primary) 8%, transparent) !important;
+    }
+    .modal-backdrop {
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(3px);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <!-- Sticky Top Header -->
+  <header class="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--background)]/95 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="flex items-center justify-between gap-2.5 py-3">
+        <button id="brandBtn" class="flex items-center gap-2.5 text-left shrink-0">
+          <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <circle cx="17" cy="19" r="12" fill="var(--card)" stroke="var(--border)" stroke-width="1.5"/>
+            <path d="M17 19 L17 7 A12 12 0 1 0 27.39 25 Z" fill="var(--primary)" opacity="0.9"/>
+            <g transform="translate(2.5,-2)">
+              <path d="M17 19 L27.39 25 A12 12 0 0 0 17 7 Z" fill="var(--success)" opacity="0.94"/>
+            </g>
+            <circle cx="17" cy="19" r="3" fill="var(--background)"/>
+          </svg>
+          <div>
+            <div class="text-base font-bold tracking-tight leading-none">third<span style="color:var(--success)">awai</span><span class="text-xs font-medium text-[var(--muted-foreground)]">.com</span></div>
+            <div class="text-xs text-[var(--muted-foreground)] leading-tight mt-0.5 hidden md:block">Eat out. Box a third. Save tomorrow's lunch.</div>
+          </div>
+        </button>
+
+        <div class="flex items-center gap-2 min-w-0">
+          <button id="openGeminiBtn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--card)] hover:opacity-90 shrink-0">
+            <span id="geminiDot" class="w-2 h-2 rounded-full" style="background:var(--warning)"></span>
+            <span id="geminiLabel" class="truncate max-w-[100px] sm:max-w-none">Gemini</span>
+          </button>
+          <button id="authNavBtn" class="btn-primary px-3 py-1.5 rounded-full text-xs font-semibold shrink-0">Sign In</button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2.5" aria-label="Primary navigation">
+        <button data-tab="today" class="tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]">Today</button>
+        <button data-tab="order" class="tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]">Order &amp; Awai</button>
+        <button data-tab="snap" class="tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]">Snap Meal</button>
+        <button data-tab="log" class="tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+          Meals &amp; Box <span id="lunchboxBadge" class="ml-1 px-1.5 py-0.5 rounded-full text-[11px] tabular" style="background:color-mix(in srgb,var(--success) 18%,transparent);color:var(--success)">0</span>
+        </button>
+        <button data-tab="plan" class="tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]">AI Plan</button>
+        <button data-tab="profile" class="tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]">Profile &amp; Q&amp;A</button>
+        <button data-tab="eateries" class="tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]">Eateries Join</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main id="appMain" class="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-6 pb-14 space-y-5"></main>
+
+  <footer class="max-w-6xl mx-auto px-4 sm:px-6 pb-8 pt-2 text-center text-xs text-[var(--muted-foreground)]">
+    <strong>thirdawai.com</strong> — Backend-powered user profiles, Health Q&amp;A, server-side Gemini AI, and partner eateries with built-in awai kitchen boxing. Educational nutrition guidance based on USDA 2020–2025 Dietary Guidelines; not medical advice.
+  </footer>
+
+  <!-- Auth Modal -->
+  <div id="authModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="card w-full max-w-md p-5 space-y-4 shadow-2xl fade-in max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h2 id="authModalTitle" class="text-base font-bold">Sign in to thirdawai</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Save your profile, Health Q&amp;A, meals, lunchbox, and eatery kitchen dashboard on the backend.</p>
+        </div>
+        <button id="closeAuthBtn" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] p-1 text-sm font-semibold">✕</button>
+      </div>
+
+      <!-- Mode Toggle -->
+      <div class="grid grid-cols-2 p-1 rounded-xl border border-[var(--border)] bg-[var(--content)] text-xs">
+        <button id="authTabLogin" class="py-1.5 rounded-lg font-semibold bg-[var(--card)] shadow-sm">Sign In</button>
+        <button id="authTabRegister" class="py-1.5 rounded-lg font-semibold text-[var(--muted-foreground)]">Create Account</button>
+      </div>
+
+      <!-- Quick Demo Buttons -->
+      <div id="demoSignInBox" class="soft-panel p-3 space-y-2">
+        <div class="text-xs font-semibold text-[var(--foreground)]">Try an instant demo account</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="demoDinerBtn" type="button" class="btn-secondary py-2 px-2.5 rounded-lg text-xs font-semibold text-left">
+            <div>Alex (Diner)</div>
+            <div class="text-[11px] font-normal text-[var(--muted-foreground)]">Health Q&amp;A + log</div>
+          </button>
+          <button id="demoChefBtn" type="button" class="btn-secondary py-2 px-2.5 rounded-lg text-xs font-semibold text-left">
+            <div>Chef Marco</div>
+            <div class="text-[11px] font-normal text-[var(--muted-foreground)]">Osteria Verde kitchen</div>
+          </button>
+        </div>
+      </div>
+
+      <form id="authForm" class="space-y-3">
+        <div id="authNameWrap" class="hidden">
+          <label for="authName" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Full name</label>
+          <input id="authName" type="text" placeholder="Your name" class="w-full px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="authEmail" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Email</label>
+          <input id="authEmail" type="email" required placeholder="you@example.com" class="w-full px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="authPassword" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Password</label>
+          <input id="authPassword" type="password" required minlength="6" placeholder="••••••••" class="w-full px-3 py-2 text-sm" />
+        </div>
+        <div id="authRoleWrap" class="hidden">
+          <label for="authRole" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Account type</label>
+          <select id="authRole" class="w-full px-3 py-2 text-sm">
+            <option value="diner">Diner (Health Q&amp;A, Snap &amp; Order awai)</option>
+            <option value="eatery">Eatery Partner (List menu &amp; manage awai orders)</option>
+            <option value="both">Both Diner &amp; Eatery Partner</option>
+          </select>
+        </div>
+        <div id="authError" class="hidden p-2.5 rounded-lg text-xs badge-error"></div>
+        <button id="authSubmitBtn" type="submit" class="btn-primary w-full py-2.5 rounded-xl text-sm font-semibold">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Gemini API Key Status / Dev Override Modal -->
+  <div id="geminiModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="card w-full max-w-md p-5 space-y-4 shadow-2xl fade-in">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold">Gemini AI Backend Config</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Keys are kept server-side via <code>GEMINI_API_KEY</code> so they're never exposed in browser code.</p>
+        </div>
+        <button id="closeGeminiBtn" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] p-1 text-sm font-semibold">✕</button>
+      </div>
+
+      <div id="geminiServerCard" class="soft-panel p-3.5 text-xs space-y-1.5"></div>
+
+      <div class="space-y-1.5 border-t border-[var(--border)] pt-3">
+        <label for="devKeyInput" class="block text-xs font-semibold">Optional browser test key <span class="font-normal text-[var(--muted-foreground)]">(not stored in DB)</span></label>
+        <input id="devKeyInput" type="password" placeholder="AIza... (optional override when server .env key is unset)" class="w-full px-3 py-2 text-xs" autocomplete="off" />
+        <p class="text-xs text-[var(--muted-foreground)]">Sent only per request via the <code>x-gemini-key</code> header to your backend proxy. For production, set <code>GEMINI_API_KEY</code> in <code>.env</code>.</p>
+      </div>
+
+      <div class="flex items-center justify-end gap-2">
+        <button id="clearDevKeyBtn" class="btn-secondary px-3 py-2 rounded-lg text-xs font-medium">Clear test key</button>
+        <button id="saveDevKeyBtn" class="btn-primary px-4 py-2 rounded-lg text-xs font-semibold">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Order & Awai Modal -->
+  <div id="orderModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div id="orderModalBody" class="card w-full max-w-lg p-5 space-y-4 shadow-2xl fade-in max-h-[92vh] overflow-y-auto"></div>
+  </div>
+
+  <!-- Manual Add Meal Modal -->
+  <div id="addMealModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="card w-full max-w-md p-5 space-y-4 shadow-2xl fade-in max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold">Log a Meal</h2>
+        <button id="closeAddMealBtn" class="text-[var(--muted-foreground)] p-1 text-sm font-semibold">✕</button>
+      </div>
+      <div id="quickAddChips" class="flex flex-wrap gap-1.5"></div>
+      <form id="manualMealForm" class="space-y-3 border-t border-[var(--border)] pt-3">
+        <div>
+          <label for="mName" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Meal name</label>
+          <input id="mName" type="text" required placeholder="e.g., Chicken burrito bowl" class="w-full px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="mType" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Meal type</label>
+            <select id="mType" class="w-full px-3 py-2 text-sm">
+              <option>Breakfast</option><option selected>Lunch</option><option>Dinner</option><option>Snack</option>
+            </select>
+          </div>
+          <div>
+            <label for="mCalories" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Calories</label>
+            <input id="mCalories" type="number" required min="10" max="4000" value="480" class="w-full px-3 py-2 text-sm tabular" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div><label for="mProtein" class="block text-xs text-[var(--muted-foreground)] mb-1">Protein (g)</label><input id="mProtein" type="number" value="28" class="w-full px-2.5 py-1.5 text-sm tabular" /></div>
+          <div><label for="mCarbs" class="block text-xs text-[var(--muted-foreground)] mb-1">Carbs (g)</label><input id="mCarbs" type="number" value="46" class="w-full px-2.5 py-1.5 text-sm tabular" /></div>
+          <div><label for="mFat" class="block text-xs text-[var(--muted-foreground)] mb-1">Fat (g)</label><input id="mFat" type="number" value="18" class="w-full px-2.5 py-1.5 text-sm tabular" /></div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div><label for="mFiber" class="block text-xs text-[var(--muted-foreground)] mb-1">Fiber (g)</label><input id="mFiber" type="number" value="6" class="w-full px-2.5 py-1.5 text-sm tabular" /></div>
+          <div><label for="mSodium" class="block text-xs text-[var(--muted-foreground)] mb-1">Sodium (mg)</label><input id="mSodium" type="number" value="620" class="w-full px-2.5 py-1.5 text-sm tabular" /></div>
+          <div><label for="mSatFat" class="block text-xs text-[var(--muted-foreground)] mb-1">Sat. fat (g)</label><input id="mSatFat" type="number" value="5" class="w-full px-2.5 py-1.5 text-sm tabular" /></div>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" id="cancelAddMealBtn" class="btn-secondary px-3.5 py-2 rounded-lg text-xs font-medium">Cancel</button>
+          <button type="submit" class="btn-primary px-4 py-2 rounded-lg text-xs font-semibold">Save Meal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-200 px-4 py-2.5 rounded-full text-xs font-semibold shadow-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] flex items-center gap-2">
+    <span id="toastDot" class="w-2 h-2 rounded-full" style="background:var(--success)"></span>
+    <span id="toastText"></span>
+  </div>
+
+  <script>
+    const SAMPLE_PHOTOS = {
+      pasta: '/assets/pasta.jpg',
+      salmon: '/assets/salmon.jpg',
+      burger: '/assets/burger.jpg'
+    };
+    const QUICK_ADD_MEALS = [
+      { name: 'Greek Yogurt & Berries', type: 'Breakfast', calories: 290, protein: 21, carbs: 34, fat: 7, fiber: 4, sodium: 95, satFat: 3 },
+      { name: 'Oatmeal, Banana & Walnuts', type: 'Breakfast', calories: 380, protein: 11, carbs: 56, fat: 13, fiber: 8, sodium: 120, satFat: 1.5 },
+      { name: 'Grilled Chicken Caesar Salad', type: 'Lunch', calories: 470, protein: 38, carbs: 18, fat: 28, fiber: 4, sodium: 890, satFat: 6 },
+      { name: 'Apple & Peanut Butter', type: 'Snack', calories: 220, protein: 6, carbs: 26, fat: 12, fiber: 5, sodium: 90, satFat: 2 },
+      { name: 'Veggie Stir-Fry w/ Tofu & Rice', type: 'Dinner', calories: 510, protein: 24, carbs: 64, fat: 16, fiber: 8, sodium: 780, satFat: 2.5 }
+    ];
+
+    const DEV_KEY_STORAGE = 'thirdawai_dev_gemini_key';
+
+    let appState = {
+      tab: 'today',
+      status: { gemini: { serverKeyConfigured: false, model: 'gemini-2.5-flash', mode: 'demo_fallback' }, healthQnASchema: [], eateryCount: 0, awaiDishCount: 0 },
+      account: null, // hydrated from /api/auth/me
+      eateries: [],
+      cuisineFilter: 'All',
+      eaterySearch: '',
+      selectedDay: dateKey(0),
+      planDiningOut: 'Italian',
+      mealPlan: null,
+      authMode: 'login',
+      selectedOwnedEateryId: null,
+      ownedOrders: [],
+      devGeminiKey: sessionStorage.getItem(DEV_KEY_STORAGE) || '',
+      orderDraft: null, // { eatery, item, split, dining_mode, notes, diner_name, diner_phone, logToJournal, mealType }
+      snap: {
+        selectedSampleId: 'pasta',
+        imageDataUrl: '/assets/pasta.jpg',
+        mealType: 'Dinner',
+        menuPrice: 22.5,
+        userNote: '',
+        isAnalyzing: false,
+        analysis: null,
+        chosenSplit: null
+      }
+    };
+
+    function dateKey(offsetDays = 0) {
+      const d = new Date();
+      d.setHours(12, 0, 0, 0);
+      d.setDate(d.getDate() + offsetDays);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function fmtDate(iso) {
+      if (!iso) return '';
+      if (iso === dateKey(0)) return 'Today';
+      if (iso === dateKey(-1)) return 'Yesterday';
+      const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+      return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function renderMiniMarkdown(s) {
+      return esc(s)
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.+?)\*/g, '<em>$1</em>')
+        .replace(/`(.+?)`/g, '<code class="px-1 py-0.5 rounded bg-[var(--background)] text-[var(--code-foreground)]">$1</code>')
+        .replace(/\n/g, '<br/>');
+    }
+
+    function showToast(text, tone = 'success') {
+      const el = document.getElementById('toast');
+      document.getElementById('toastDot').style.background =
+        tone === 'error' ? 'var(--error)' : tone === 'warning' ? 'var(--warning)' : 'var(--success)';
+      document.getElementById('toastText').textContent = text;
+      el.style.opacity = '1';
+      el.style.transform = 'translate(-50%, 0)';
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translate(-50%, 8px)';
+      }, 3000);
+    }
+
+    async function api(url, opts = {}) {
+      const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+      if (appState.devGeminiKey) headers['x-gemini-key'] = appState.devGeminiKey;
+      const resp = await fetch(url, { credentials: 'same-origin', ...opts, headers });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error(data.error || `Request failed (${resp.status})`);
+      return data;
+    }
+
+    function fmtWeight(kg) {
+      const imp = (appState.account?.profile?.unit_system || 'imperial') === 'imperial';
+      return imp ? `${(kg * 2.20462).toFixed(1)} lbs` : `${Number(kg).toFixed(1)} kg`;
+    }
+
+    function updateChrome() {
+      const g = appState.status.gemini || {};
+      const dot = document.getElementById('geminiDot');
+      const lbl = document.getElementById('geminiLabel');
+      if (g.serverKeyConfigured) {
+        dot.style.background = 'var(--success)';
+        lbl.textContent = 'Gemini Server Live';
+      } else if (appState.devGeminiKey) {
+        dot.style.background = 'var(--success)';
+        lbl.textContent = 'Gemini Test Key';
+      } else {
+        dot.style.background = 'var(--warning)';
+        lbl.textContent = 'Gemini Ready';
+      }
+
+      const authBtn = document.getElementById('authNavBtn');
+      if (appState.account?.user) {
+        authBtn.textContent = `${appState.account.user.name} · Sign Out`;
+        authBtn.className = 'btn-secondary px-3 py-1.5 rounded-full text-xs font-semibold shrink-0';
+      } else {
+        authBtn.textContent = 'Sign In';
+        authBtn.className = 'btn-primary px-3 py-1.5 rounded-full text-xs font-semibold shrink-0';
+      }
+
+      document.getElementById('lunchboxBadge').textContent = String(appState.account?.lunchbox?.length || 0);
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === appState.tab));
+    }
+
+    // --- Initial Bootstrap ---
+    async function bootstrap() {
+      try {
+        const [status, me, eat] = await Promise.all([
+          api('/api/status'),
+          api('/api/auth/me'),
+          api('/api/eateries')
+        ]);
+        appState.status = status;
+        appState.account = me.user ? me : null;
+        appState.eateries = eat.eateries || [];
+        if (appState.account?.ownedEateries?.length) {
+          appState.selectedOwnedEateryId = appState.account.ownedEateries[0].id;
+          await loadOwnedOrders();
+        }
+      } catch (err) {
+        showToast('Could not connect to backend: ' + err.message, 'error');
+      }
+      render();
+    }
+
+    async function refreshEateries() {
+      const q = encodeURIComponent(appState.eaterySearch || '');
+      const c = encodeURIComponent(appState.cuisineFilter || 'All');
+      const res = await api(`/api/eateries?cuisine=${c}&q=${q}`);
+      appState.eateries = res.eateries || [];
+    }
+
+    async function loadOwnedOrders() {
+      if (!appState.selectedOwnedEateryId || !appState.account?.user) {
+        appState.ownedOrders = [];
+        return;
+      }
+      try {
+        const res = await api(`/api/eateries/${appState.selectedOwnedEateryId}/orders`);
+        appState.ownedOrders = res.orders || [];
+      } catch {
+        appState.ownedOrders = [];
+      }
+    }
+
+    // --- SVG Helpers ---
+    function renderPlateSvg(split) {
+      const eatenPct = split === 'whole' ? 100 : split === 'third' ? 67 : 50;
+      let inner = '';
+      if (split === 'whole') {
+        inner = `<circle cx="100" cy="100" r="70" fill="var(--primary)" opacity="0.9"/><text x="100" y="96" text-anchor="middle" fill="#fff" font-size="22" font-weight="700">100%</text><text x="100" y="114" text-anchor="middle" fill="#fff" font-size="12">Eat now</text>`;
+      } else if (split === 'third') {
+        const r = 70, x2 = 100 + r * Math.cos(Math.PI / 6), y2 = 100 + r * Math.sin(Math.PI / 6);
+        inner = `<path d="M100 100 L${x2.toFixed(1)} ${y2.toFixed(1)} A${r} ${r} 0 1 1 100 30 Z" fill="var(--primary)" opacity="0.9"/>
+                 <text x="74" y="102" text-anchor="middle" fill="#fff" font-size="18" font-weight="700">${eatenPct}%</text>
+                 <text x="74" y="118" text-anchor="middle" fill="#fff" font-size="11">Eat now</text>
+                 <g class="slice-group" transform="translate(10,-6)">
+                   <path d="M100 100 L100 30 A${r} ${r} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)} Z" fill="var(--success)"/>
+                   <text x="134" y="87" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">1/3</text>
+                   <text x="134" y="102" text-anchor="middle" fill="#fff" font-size="11">Boxed</text>
+                 </g>`;
+      } else {
+        inner = `<path d="M100 30 A70 70 0 1 0 100 170 Z" fill="var(--primary)" opacity="0.9"/>
+                 <text x="64" y="98" text-anchor="middle" fill="#fff" font-size="18" font-weight="700">1/2</text>
+                 <text x="64" y="114" text-anchor="middle" fill="#fff" font-size="11">Eat now</text>
+                 <g class="slice-group" transform="translate(11,0)">
+                   <path d="M100 30 A70 70 0 0 1 100 170 Z" fill="var(--success)"/>
+                   <text x="136" y="98" text-anchor="middle" fill="#fff" font-size="18" font-weight="700">1/2</text>
+                   <text x="136" y="114" text-anchor="middle" fill="#fff" font-size="11">Boxed</text>
+                 </g>`;
+      }
+      return `<svg viewBox="0 0 212 200" class="w-40 h-40 mx-auto"><circle cx="100" cy="100" r="80" fill="var(--content)" stroke="var(--border)" stroke-width="2" stroke-dasharray="4 4"/>${inner}</svg>`;
+    }
+
+    function renderRing(consumed, target) {
+      const r = 56, c = 2 * Math.PI * r;
+      const pct = target > 0 ? Math.min(1, consumed / target) : 0;
+      const rem = target - consumed;
+      const color = rem < -120 ? 'var(--warning)' : 'var(--success)';
+      return `
+        <div class="relative w-36 h-36 shrink-0 flex items-center justify-center">
+          <svg viewBox="0 0 140 140" class="w-full h-full -rotate-90">
+            <circle cx="70" cy="70" r="${r}" fill="none" stroke="var(--border)" stroke-width="12" opacity="0.4"/>
+            <circle cx="70" cy="70" r="${r}" fill="none" stroke="${color}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(pct * c).toFixed(1)} ${c.toFixed(1)}"/>
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+            <span class="text-2xl font-bold tabular">${Math.abs(rem).toLocaleString()}</span>
+            <span class="text-xs text-[var(--muted-foreground)]">${rem >= 0 ? 'kcal left' : 'kcal over'}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMeter(label, value, target, unit, isLimit = false) {
+      const ratio = target > 0 ? value / target : 0;
+      const w = Math.min(100, Math.round(ratio * 100));
+      const color = isLimit
+        ? (ratio > 1 ? 'var(--error)' : ratio > 0.8 ? 'var(--warning)' : 'var(--success)')
+        : (ratio >= 0.7 ? 'var(--success)' : 'var(--primary)');
+      return `
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs">
+            <span class="font-medium">${label}</span>
+            <span class="tabular text-[var(--muted-foreground)]"><strong class="text-[var(--foreground)]">${Math.round(value).toLocaleString()}</strong> / ${target.toLocaleString()} ${unit}</span>
+          </div>
+          <div class="h-2 rounded-full overflow-hidden bg-[var(--content)]"><div class="h-full rounded-full meter-fill" style="width:${w}%;background:${color}"></div></div>
+        </div>`;
+    }
+
+    // --- TAB 1: Today ---
+    function renderToday() {
+      const acc = appState.account;
+      const targets = acc?.targets || { calories: 1700, protein: 94, fiber: 24, sodium: 2300, satFat: 19 };
+      const tot = acc?.todayConsumed || { calories: 940, protein: 56, fiber: 14, sodium: 955, satFat: 9 };
+      const stats = acc?.stats || { meals_rescued: 9, money_saved: 68.5, food_waste_oz: 51.4, calories_balanced: 3140 };
+      const todayMeals = acc ? acc.meals.filter(m => m.date === dateKey(0)) : [];
+
+      return `
+        <div class="space-y-5 fade-in">
+          <section class="card p-5 sm:p-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
+              <div class="space-y-2.5 max-w-2xl">
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold badge-success">
+                  Full-stack · Health Q&amp;A · Partner Eateries with Awai Option
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-bold tracking-tight leading-tight">
+                  Eat what you love. Take a <span style="color:var(--success)">third away</span> at the kitchen.
+                </h1>
+                <p class="text-sm text-[var(--muted-foreground)] leading-relaxed">
+                  Tired of GLP-1 yo-yos? Create a backend profile with <strong>Health Q&amp;A</strong>, snap meals for <strong>Gemini AI</strong> advice using USDA guidelines, or order directly from <strong>partner eateries</strong> that box your third automatically before it even hits the table.
+                </p>
+                <div class="flex flex-wrap gap-2 pt-1">
+                  <button data-go="order" class="btn-success px-4 py-2.5 rounded-xl text-sm font-semibold">Order with Awai (${appState.status.eateryCount || appState.eateries.length} eateries)</button>
+                  <button data-go="snap" class="btn-primary px-4 py-2.5 rounded-xl text-sm font-semibold">Snap Meal Out</button>
+                  <button data-go="profile" class="btn-secondary px-4 py-2.5 rounded-xl text-sm font-semibold">${acc ? 'Ask Health Q&A' : 'Sign In / Create Profile'}</button>
+                </div>
+              </div>
+              <img src="/assets/pasta.jpg" alt="Restaurant fettuccine bolognese" class="w-full md:w-44 h-36 object-cover rounded-xl border border-[var(--border)] shrink-0" />
+            </div>
+          </section>
+
+          ${!acc ? `
+            <section class="card p-4 flex flex-wrap items-center justify-between gap-3" style="border-color:color-mix(in srgb,var(--primary) 35%,var(--border))">
+              <div class="space-y-0.5">
+                <div class="text-sm font-bold">Sign in to sync your personal Health Q&amp;A, meals &amp; orders</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Try <strong>Alex (Diner)</strong> or <strong>Chef Marco (Osteria Verde Kitchen)</strong> in one click.</div>
+              </div>
+              <button id="heroSignInBtn" class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold">Open Sign In / Demo</button>
+            </section>
+          ` : ''}
+
+          <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="card p-5 lg:col-span-2 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-base font-bold">${acc ? `${esc(acc.user.name)}'s USDA Balance Today` : 'Sample Daily USDA Balance'}</h2>
+                  <p class="text-xs text-[var(--muted-foreground)]">${tot.calories.toLocaleString()} / ${targets.calories.toLocaleString()} kcal · ${acc?.healthQnA?.health_focus || 'Balanced sustainable pacing'}</p>
+                </div>
+                ${acc ? `<button id="openAddMealBtn" class="btn-secondary px-3 py-1.5 rounded-lg text-xs font-semibold">+ Log Meal</button>` : ''}
+              </div>
+              <div class="flex flex-col sm:flex-row items-center gap-5">
+                ${renderRing(tot.calories, targets.calories)}
+                <div class="flex-1 w-full space-y-3">
+                  ${renderMeter('Protein', tot.protein, targets.protein, 'g', false)}
+                  ${renderMeter('Dietary Fiber', tot.fiber, targets.fiber, 'g', false)}
+                  ${renderMeter('Sodium (USDA limit)', tot.sodium, targets.sodium, 'mg', true)}
+                  ${renderMeter('Saturated Fat (limit)', tot.satFat, targets.satFat, 'g', true)}
+                </div>
+              </div>
+            </div>
+
+            <div class="card p-5 flex flex-col justify-between gap-4">
+              <div>
+                <h2 class="text-base font-bold">thirdawai Impact</h2>
+                <p class="text-xs text-[var(--muted-foreground)]">${acc ? 'Saved in your backend account' : 'Sign in to track your personal savings'}</p>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div class="soft-panel p-3"><div class="text-xl font-bold tabular" style="color:var(--success)">$${Number(stats.money_saved).toFixed(0)}</div><div class="text-xs text-[var(--muted-foreground)]">Saved</div></div>
+                <div class="soft-panel p-3"><div class="text-xl font-bold tabular">${stats.meals_rescued}</div><div class="text-xs text-[var(--muted-foreground)]">Lunches rescued</div></div>
+                <div class="soft-panel p-3"><div class="text-xl font-bold tabular">${(Number(stats.food_waste_oz) / 16).toFixed(1)} lb</div><div class="text-xs text-[var(--muted-foreground)]">Waste avoided</div></div>
+                <div class="soft-panel p-3"><div class="text-xl font-bold tabular" style="color:var(--primary)">${Number(stats.calories_balanced).toLocaleString()}</div><div class="text-xs text-[var(--muted-foreground)]">kcal paced</div></div>
+              </div>
+              <button data-go="eateries" class="text-xs font-semibold text-[var(--link)] hover:underline text-left">Own a restaurant? Join to simplify awai orders →</button>
+            </div>
+          </section>
+
+          <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="card p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="text-base font-bold">Meals Logged Today</h2>
+                <button data-go="log" class="text-xs font-semibold text-[var(--link)] hover:underline">Full log →</button>
+              </div>
+              ${!acc ? `<div class="soft-panel p-5 text-xs text-center text-[var(--muted-foreground)]">Sign in to view and persist your daily meals.</div>`
+                : todayMeals.length === 0 ? `<div class="soft-panel p-5 text-xs text-center text-[var(--muted-foreground)]">No meals logged today yet.</div>`
+                : `<div class="divide-y divide-[var(--border)]">
+                    ${todayMeals.map(m => `
+                      <div class="py-2.5 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                          <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-[var(--content)] text-[var(--muted-foreground)]">${esc(m.type)}</span>
+                            ${m.source === 'thirdawai' ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full badge-success">awai</span>` : ''}
+                            ${m.source === 'lunchbox' ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full badge-primary">lunchbox</span>` : ''}
+                          </div>
+                          <div class="text-sm font-medium truncate mt-1">${esc(m.name)}</div>
+                        </div>
+                        <span class="text-sm font-bold tabular shrink-0">${m.calories} kcal</span>
+                      </div>`).join('')}
+                  </div>`}
+            </div>
+
+            <div class="card p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="text-base font-bold">Recent Order &amp; Awai Tickets</h2>
+                <button data-go="order" class="text-xs font-semibold text-[var(--link)] hover:underline">Browse eateries →</button>
+              </div>
+              ${!acc?.myOrders?.length ? `<div class="soft-panel p-5 text-xs text-center text-[var(--muted-foreground)]">No partner orders yet. Order a dish with <strong>1/3 kitchen-boxed</strong> so tomorrow's lunch is handled!</div>`
+                : `<div class="space-y-2">
+                    ${acc.myOrders.slice(0, 3).map(o => `
+                      <div class="soft-panel p-3 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                          <div class="text-sm font-semibold truncate">${esc(o.item_name)}</div>
+                          <div class="text-xs text-[var(--muted-foreground)]">${esc(o.eatery_name)} · ${o.split === 'whole' ? 'Full plate' : o.split === 'third' ? '1/3 boxed' : '1/2 boxed'} · $${Number(o.price_total).toFixed(2)}</div>
+                        </div>
+                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full uppercase ${o.status === 'ready' || o.status === 'completed' ? 'badge-success' : 'badge-warning'}">${esc(o.status)}</span>
+                      </div>`).join('')}
+                  </div>`}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // --- TAB 2: Order & Awai (Partner Eateries Marketplace) ---
+    function renderOrderView() {
+      const cuisines = ['All', 'Italian', 'Salmon', 'Burger', 'Mexican', 'Asian', 'Mediterranean'];
+      return `
+        <div class="space-y-5 fade-in">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Order &amp; Awai — Partner Eateries</h1>
+              <p class="text-sm text-[var(--muted-foreground)]">No awkward asking for a box mid-meal. Partner kitchens pre-box your third or half right on the pass.</p>
+            </div>
+            <button data-go="eateries" class="btn-secondary px-3.5 py-2 rounded-xl text-xs font-semibold">Are you a restaurant? Join →</button>
+          </div>
+
+          <div class="card p-3.5 flex flex-wrap items-center gap-2.5 justify-between">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              ${cuisines.map(c => `
+                <button data-cuisine="${c}" class="whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold border transition ${appState.cuisineFilter === c ? 'badge-primary border-[var(--primary)]' : 'border-[var(--border)] bg-[var(--content)] text-[var(--muted-foreground)]'}">${c}</button>
+              `).join('')}
+            </div>
+            <input id="eaterySearchInput" type="search" value="${esc(appState.eaterySearch)}" placeholder="Search eatery or dish…" class="px-3 py-1.5 text-xs w-full sm:w-52" />
+          </div>
+
+          <div class="space-y-5">
+            ${appState.eateries.length === 0 ? `
+              <div class="card p-8 text-center text-sm text-[var(--muted-foreground)]">No partner eateries match that filter yet.</div>
+            ` : appState.eateries.map(e => `
+              <article class="card p-5 space-y-4">
+                <div class="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border)] pb-3.5">
+                  <div class="space-y-1 max-w-2xl">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <h2 class="text-lg font-bold">${esc(e.name)}</h2>
+                      <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full badge-success">awai partner</span>
+                      <span class="text-xs text-[var(--muted-foreground)]">${esc(e.cuisine)} · ${esc(e.neighborhood)}</span>
+                    </div>
+                    <p class="text-xs text-[var(--muted-foreground)]">${esc(e.description)}</p>
+                    <div class="text-xs font-medium" style="color:var(--success)">Perk: ${esc(e.awai_perk)}</div>
+                  </div>
+                  <div class="text-xs text-[var(--muted-foreground)] text-right shrink-0">
+                    <div>${esc(e.address || '')}</div>
+                    <div>${esc(e.phone || '')}</div>
+                    ${e.is_owner ? `<button data-manage-eatery="${e.id}" class="mt-1.5 btn-secondary px-2.5 py-1 rounded-lg text-xs font-semibold">Manage Kitchen</button>` : ''}
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                  ${e.menu.map(item => `
+                    <div class="soft-panel p-3.5 flex flex-col justify-between gap-3">
+                      <div class="space-y-2">
+                        ${item.image_url ? `<img src="${esc(item.image_url)}" alt="${esc(item.name)}" class="w-full h-28 object-cover rounded-lg border border-[var(--border)]" />` : ''}
+                        <div class="flex items-start justify-between gap-2">
+                          <div class="text-sm font-bold leading-snug">${esc(item.name)}</div>
+                          <span class="text-sm font-bold tabular shrink-0">$${Number(item.price).toFixed(2)}</span>
+                        </div>
+                        <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${esc(item.description)}</p>
+                        <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                          <span class="px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] tabular">${item.calories} kcal whole</span>
+                          <span class="px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] tabular">${item.protein}g P · ${item.sodium}mg Na</span>
+                          ${item.awai_enabled ? `<span class="px-2 py-0.5 rounded-full badge-success font-semibold">${item.default_split === 'half' ? '1/2' : '1/3'} awai ready</span>` : `<span class="px-2 py-0.5 rounded-full bg-[var(--card)] text-[var(--muted-foreground)]">dine whole</span>`}
+                        </div>
+                      </div>
+                      <button data-order-eatery="${e.id}" data-order-item="${item.id}" class="${item.awai_enabled ? 'btn-success' : 'btn-secondary'} w-full py-2 rounded-lg text-xs font-semibold">
+                        ${item.awai_enabled ? `Order + Awai (${item.default_split === 'half' ? '1/2' : '1/3'} boxed)` : 'Order Full Plate'}
+                      </button>
+                    </div>
+                  `).join('')}
+                </div>
+              </article>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // --- TAB 3: Snap Meal (Server-side Gemini Proxy) ---
+    function renderSnapView() {
+      const s = appState.snap;
+      const a = s.analysis;
+      const targets = appState.account?.targets || { calories: 1700 };
+      const consumed = appState.account?.todayConsumed || { calories: 940 };
+      const split = s.chosenSplit || (a ? a.recommended : 'third');
+      const eatFrac = split === 'whole' ? 1 : split === 'third' ? 2 / 3 : 0.5;
+      const boxFrac = 1 - eatFrac;
+
+      return `
+        <div class="space-y-5 fade-in">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Snap Meal &amp; Ask Gemini AI</h1>
+              <p class="text-sm text-[var(--muted-foreground)]">Processed through your backend <code>/api/analyze-meal</code> proxy using your saved Health Q&amp;A and USDA guidelines.</p>
+            </div>
+            <span class="text-xs font-semibold px-3 py-1 rounded-full ${appState.status.gemini?.serverKeyConfigured || appState.devGeminiKey ? 'badge-success' : 'badge-warning'}">
+              ${appState.status.gemini?.serverKeyConfigured ? 'Live Server GEMINI_API_KEY' : appState.devGeminiKey ? 'Live Test Key' : 'USDA Preview Engine'}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div class="lg:col-span-5 card p-4 space-y-3">
+              <div id="dropZone" class="relative rounded-xl overflow-hidden border-2 border-dashed border-[var(--border)] bg-[var(--content)] aspect-[4/3] cursor-pointer">
+                <img src="${s.imageDataUrl}" alt="Meal preview" class="w-full h-full object-cover" />
+                <div class="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-black/75 to-transparent flex justify-between items-center text-white text-xs">
+                  <span>Tap or drop your meal photo</span>
+                  <span class="px-2 py-0.5 rounded-full bg-white/20">Camera / File</span>
+                </div>
+                <input id="photoFileInput" type="file" accept="image/*" capture="environment" class="sr-only" />
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                ${[['pasta', 'Pasta', '1080'], ['salmon', 'Salmon', '590'], ['burger', 'Burger', '1240']].map(([id, label, kcal]) => `
+                  <button data-sample="${id}" class="rounded-lg overflow-hidden border text-left ${s.selectedSampleId === id ? 'border-[var(--primary)] ring-2 ring-[var(--primary)]/25' : 'border-[var(--border)]'}">
+                    <img src="${SAMPLE_PHOTOS[id]}" alt="${label}" class="w-full h-14 object-cover" />
+                    <div class="p-1.5 bg-[var(--card)]"><div class="text-[11px] font-semibold">${label}</div><div class="text-[11px] text-[var(--muted-foreground)] tabular">${kcal} kcal</div></div>
+                  </button>`).join('')}
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <select id="snapMealType" class="px-2.5 py-2 text-xs"><option ${s.mealType==='Breakfast'?'selected':''}>Breakfast</option><option ${s.mealType==='Lunch'?'selected':''}>Lunch</option><option ${s.mealType==='Dinner'?'selected':''}>Dinner</option><option ${s.mealType==='Snack'?'selected':''}>Snack</option></select>
+                <input id="snapPrice" type="number" step="0.5" value="${s.menuPrice}" class="px-2.5 py-2 text-xs tabular" placeholder="Price ($)" />
+              </div>
+              <input id="snapNote" type="text" value="${esc(s.userNote)}" placeholder="Optional note (e.g., extra sauce, side salad)" class="w-full px-3 py-2 text-xs" />
+              <button id="askGeminiBtn" ${s.isAnalyzing ? 'disabled' : ''} class="btn-primary w-full py-2.5 rounded-xl text-sm font-semibold">
+                ${s.isAnalyzing ? 'Analyzing via backend…' : 'Ask Gemini: Whole or Third Away?'}
+              </button>
+            </div>
+
+            <div class="lg:col-span-7">
+              ${!a ? `
+                <div class="card p-10 text-center space-y-2">
+                  <div class="text-base font-bold">Ready to analyze your plate</div>
+                  <p class="text-xs text-[var(--muted-foreground)] max-w-sm mx-auto">Today logged: <strong>${consumed.calories} kcal</strong> of <strong>${targets.calories} kcal</strong>. Pick a sample photo or upload your own to compare with USDA guidelines.</p>
+                </div>
+              ` : `
+                <div class="card p-5 space-y-4 fade-in">
+                  ${a.warning ? `<div class="p-2.5 rounded-lg text-xs badge-warning">${esc(a.warning)}</div>` : ''}
+                  <div class="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border)] pb-3">
+                    <div>
+                      <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${a.recommended === 'whole' ? 'badge-primary' : 'badge-success'}">${esc(a.sourceMode)} · ${esc(a.recommended)}</span>
+                      <h2 class="text-xl font-bold mt-1">${esc(a.headline)}</h2>
+                      <div class="text-xs text-[var(--muted-foreground)]">${esc(a.title)} · est. ${a.calories} kcal whole</div>
+                    </div>
+                    <div class="flex gap-1 p-1 rounded-xl border border-[var(--border)] bg-[var(--content)] text-xs">
+                      ${[['whole','Whole'],['third','1/3 away'],['half','1/2 away']].map(([k, lbl]) => `
+                        <button data-split="${k}" class="px-2.5 py-1.5 rounded-lg font-semibold ${split===k?'bg-[var(--card)] shadow-sm':'text-[var(--muted-foreground)]'}">${lbl}</button>
+                      `).join('')}
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                    ${renderPlateSvg(split)}
+                    <div class="space-y-2">
+                      <div class="soft-panel p-2.5 flex justify-between text-xs"><span>Eat now</span><strong class="tabular text-sm">${Math.round(a.calories * eatFrac)} kcal</strong></div>
+                      <div class="soft-panel p-2.5 flex justify-between text-xs"><span>Boxed for tomorrow</span><strong class="tabular text-sm" style="color:${boxFrac>0?'var(--success)':'var(--muted-foreground)'}">${Math.round(a.calories * boxFrac)} kcal</strong></div>
+                      <div class="soft-panel p-2.5 flex justify-between text-xs"><span>Value saved</span><strong class="tabular text-sm" style="color:${boxFrac>0?'var(--success)':'var(--muted-foreground)'}">$${(Number(a.price||18)*boxFrac).toFixed(2)}</strong></div>
+                      <div class="soft-panel p-2.5 flex justify-between text-xs"><span>Today after meal</span><strong class="tabular text-sm">${consumed.calories + Math.round(a.calories * eatFrac)} / ${targets.calories}</strong></div>
+                    </div>
+                  </div>
+                  <div class="soft-panel p-3 text-xs leading-relaxed"><strong>Gemini Advice:</strong> ${esc(a.rationale)}</div>
+                  <ul class="space-y-1 text-xs text-[var(--muted-foreground)]">
+                    ${(a.usdaNotes||[]).map(n => `<li class="flex gap-2"><span class="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0" style="background:var(--primary)"></span><span>${esc(n)}</span></li>`).join('')}
+                  </ul>
+                  ${boxFrac > 0 ? `<div class="p-2.5 rounded-xl text-xs badge-success"><strong>Lunch tip:</strong> ${esc(a.storageTip || '')}</div>` : ''}
+                  <button id="commitSnapBtn" class="btn-primary w-full py-2.5 rounded-xl text-sm font-semibold">
+                    ${appState.account ? (boxFrac > 0 ? `Log Eaten & Save ${split==='third'?'1/3':'1/2'} to Lunchbox` : 'Log Whole Meal to Account') : 'Sign In to Save This Meal'}
+                  </button>
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- TAB 4: Meals & Lunchbox ---
+    function renderLogView() {
+      const acc = appState.account;
+      if (!acc) {
+        return `<div class="card p-10 text-center space-y-3 fade-in"><h1 class="text-xl font-bold">Meals &amp; Tomorrow's Lunchbox</h1><p class="text-sm text-[var(--muted-foreground)]">Sign in to sync your meals, rescued lunches, and savings history in the SQLite backend.</p><button id="logSignInBtn" class="btn-primary px-5 py-2.5 rounded-xl text-sm font-semibold">Sign In / Try Demo</button></div>`;
+      }
+      const days = [0,-1,-2,-3,-4,-5,-6].map(dateKey);
+      const dayMeals = acc.meals.filter(m => m.date === appState.selectedDay);
+      const dayCal = dayMeals.reduce((s, m) => s + Number(m.calories || 0), 0);
+
+      return `
+        <div class="space-y-5 fade-in">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div><h1 class="text-xl sm:text-2xl font-bold">Meals &amp; Tomorrow's Lunchbox</h1><p class="text-sm text-[var(--muted-foreground)]">Synced live with your backend SQLite profile.</p></div>
+            <button id="openAddMealBtnLog" class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold">+ Log Meal</button>
+          </div>
+          <section class="card p-5 space-y-3">
+            <h2 class="text-base font-bold">Tomorrow's Lunchbox (${acc.lunchbox.length})</h2>
+            ${acc.lunchbox.length === 0 ? `<div class="soft-panel p-5 text-xs text-center text-[var(--muted-foreground)]">Empty! Order with <strong>awai</strong> or snap a meal to rescue tomorrow's lunch.</div>` : `
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                ${acc.lunchbox.map(item => `
+                  <div class="soft-panel p-3.5 space-y-2.5">
+                    <div class="flex gap-3 items-start">
+                      ${item.image_url ? `<img src="${esc(item.image_url)}" class="w-16 h-16 rounded-lg object-cover border border-[var(--border)] shrink-0" />` : ''}
+                      <div class="min-w-0 flex-1">
+                        <div class="flex gap-1.5 flex-wrap"><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full badge-success">${esc(item.fraction_label)}</span>${item.eatery_name ? `<span class="text-[11px] text-[var(--muted-foreground)]">${esc(item.eatery_name)}</span>` : ''}</div>
+                        <div class="text-sm font-bold mt-1">${esc(item.name)}</div>
+                        <div class="text-xs text-[var(--muted-foreground)] tabular">${item.calories} kcal · saved <strong style="color:var(--success)">$${Number(item.money_saved).toFixed(2)}</strong></div>
+                      </div>
+                    </div>
+                    ${item.storage_tip ? `<div class="text-xs text-[var(--muted-foreground)]">${esc(item.storage_tip)}</div>` : ''}
+                    <div class="flex justify-between">
+                      <button data-del-lb="${item.id}" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--error)]">Discard</button>
+                      <button data-eat-lb="${item.id}" class="btn-primary px-3 py-1.5 rounded-lg text-xs font-semibold">Eat for Today's Lunch</button>
+                    </div>
+                  </div>`).join('')}
+              </div>`}
+          </section>
+
+          <section class="card p-5 space-y-3">
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+              ${days.map(d => `<button data-day="${d}" class="whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold border ${appState.selectedDay===d?'border-[var(--primary)] bg-[var(--content)]':'border-[var(--border)] text-[var(--muted-foreground)]'}">${fmtDate(d)}</button>`).join('')}
+            </div>
+            <div class="text-sm font-semibold border-b border-[var(--border)] pb-2">${fmtDate(appState.selectedDay)} Total: <span class="tabular">${dayCal} / ${acc.targets.calories} kcal</span></div>
+            <div class="divide-y divide-[var(--border)]">
+              ${dayMeals.length === 0 ? `<div class="py-5 text-xs text-center text-[var(--muted-foreground)]">No meals logged for this day.</div>`
+                : dayMeals.map(m => `
+                  <div class="py-2.5 flex justify-between items-center gap-2">
+                    <div class="min-w-0">
+                      <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-[var(--content)]">${esc(m.type)}</span>
+                      <div class="text-sm font-medium mt-1 truncate">${esc(m.name)}</div>
+                      <div class="text-xs text-[var(--muted-foreground)] tabular">${m.protein}g P · ${m.fiber}g fiber · ${m.sodium} mg Na</div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <span class="text-sm font-bold tabular">${m.calories} kcal</span>
+                      <button data-del-meal="${m.id}" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--error)]">✕</button>
+                    </div>
+                  </div>`).join('')}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // --- TAB 5: AI Meal Plan ---
+    function renderPlanView() {
+      const plan = appState.mealPlan;
+      const targets = appState.account?.targets || { calories: 1700 };
+      return `
+        <div class="space-y-5 fade-in">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div><h1 class="text-xl sm:text-2xl font-bold">AI Meal Plan (Awai-Aware)</h1><p class="text-sm text-[var(--muted-foreground)]">Pairs your saved lunchbox leftovers with partner eateries' awai-enabled dinners.</p></div>
+            <button id="genPlanBtn" class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold">Generate via Backend</button>
+          </div>
+          <div class="card p-4 flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold mr-1">Dining out plan:</span>
+            ${['Italian', 'Burger', 'Salmon', 'Mexican'].map(d => `<button data-dining="${d}" class="px-3 py-1.5 rounded-full text-xs font-semibold border ${appState.planDiningOut===d?'badge-primary border-[var(--primary)]':'border-[var(--border)] bg-[var(--content)] text-[var(--muted-foreground)]'}">${d}</button>`).join('')}
+          </div>
+          ${!plan ? `<div class="card p-10 text-center space-y-3"><p class="text-sm text-[var(--muted-foreground)]">Tap <strong>Generate via Backend</strong> to build tomorrow's balanced USDA meal plan around <strong>${targets.calories} kcal</strong>.</p></div>` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${plan.meals.map(m => `
+                <div class="card p-4 space-y-2">
+                  <div class="flex justify-between items-center"><span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${m.isRescued?'badge-success':m.isDinnerOut?'badge-warning':'bg-[var(--content)]'}">${esc(m.type)}</span><strong class="text-sm tabular">${m.calories} kcal</strong></div>
+                  <h2 class="text-sm font-bold">${esc(m.name)}</h2>
+                  <div class="text-xs text-[var(--muted-foreground)] tabular">${m.protein||0}g P · ${m.carbs||0}g C · ${m.fiber||0}g fiber · ${m.sodium||0} mg Na</div>
+                  <p class="text-xs text-[var(--muted-foreground)] border-t border-[var(--border)] pt-2">${esc(m.tip||'')}</p>
+                </div>`).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // --- TAB 6: Profile, Health Q&A & Ask Gemini Chat ---
+    function renderProfileView() {
+      const acc = appState.account;
+      if (!acc) {
+        return `<div class="card p-10 text-center space-y-3 fade-in"><h1 class="text-xl font-bold">User Profile &amp; Health Q&amp;A</h1><p class="text-sm text-[var(--muted-foreground)] max-w-md mx-auto">Sign in or create an account to save your age, height, weight, USDA targets, Health Q&amp;A intake answers, and persistent Ask Gemini health coaching chat.</p><button id="profileSignInBtn" class="btn-primary px-5 py-2.5 rounded-xl text-sm font-semibold">Sign In / Create Account</button></div>`;
+      }
+      const p = acc.profile;
+      const t = acc.targets;
+      const isImp = p.unit_system === 'imperial';
+      const ft = Math.floor(Math.round(p.height_cm / 2.54) / 12);
+      const inch = Math.round(p.height_cm / 2.54) % 12;
+      const wVal = isImp ? (p.weight_kg * 2.20462).toFixed(1) : p.weight_kg.toFixed(1);
+      const gVal = isImp ? (p.goal_weight_kg * 2.20462).toFixed(1) : p.goal_weight_kg.toFixed(1);
+      const schema = appState.status.healthQnASchema || [];
+
+      return `
+        <div class="space-y-5 fade-in">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div><h1 class="text-xl sm:text-2xl font-bold">Profile, Health Q&amp;A &amp; Charts</h1><p class="text-sm text-[var(--muted-foreground)]">Saved in your backend account — powers Gemini photo advice, Health Q&amp;A chat, and meal plans.</p></div>
+            <div class="flex items-center gap-1 p-1 rounded-xl border border-[var(--border)] bg-[var(--card)] text-xs">
+              <button data-unit="imperial" class="px-2.5 py-1 rounded-lg font-semibold ${isImp?'bg-[var(--content)]':'text-[var(--muted-foreground)]'}">lbs / ft</button>
+              <button data-unit="metric" class="px-2.5 py-1 rounded-lg font-semibold ${!isImp?'bg-[var(--content)]':'text-[var(--muted-foreground)]'}">kg / cm</button>
+            </div>
+          </div>
+
+          <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="card p-3.5"><div class="text-xl font-bold tabular" style="color:var(--primary)">${t.calories.toLocaleString()}</div><div class="text-xs text-[var(--muted-foreground)]">Daily kcal target</div></div>
+            <div class="card p-3.5"><div class="text-xl font-bold tabular">${fmtWeight(p.weight_kg)}</div><div class="text-xs text-[var(--muted-foreground)]">Goal ${fmtWeight(p.goal_weight_kg)}</div></div>
+            <div class="card p-3.5"><div class="text-xl font-bold tabular">${t.bmi}</div><div class="text-xs text-[var(--muted-foreground)]">BMI · ${t.bmiLabel}</div></div>
+            <div class="card p-3.5"><div class="text-xl font-bold tabular">${t.protein}g / ${t.fiber}g</div><div class="text-xs text-[var(--muted-foreground)]">Protein / Fiber</div></div>
+          </section>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Left: Profile + Weight Chart -->
+            <div class="lg:col-span-5 space-y-4">
+              <form id="profileForm" class="card p-4 space-y-3">
+                <h2 class="text-base font-bold">Body &amp; Goal Profile</h2>
+                <input id="pName" type="text" value="${esc(acc.user.name)}" placeholder="First name" class="w-full px-3 py-2 text-sm" />
+                <div class="grid grid-cols-2 gap-2">
+                  <div><label class="text-xs text-[var(--muted-foreground)]">Age</label><input id="pAge" type="number" value="${p.age}" class="w-full px-2.5 py-1.5 text-sm tabular" /></div>
+                  <div><label class="text-xs text-[var(--muted-foreground)]">Basis</label><select id="pSex" class="w-full px-2.5 py-1.5 text-sm"><option value="female" ${p.sex==='female'?'selected':''}>Female</option><option value="male" ${p.sex==='male'?'selected':''}>Male</option><option value="other" ${p.sex==='other'?'selected':''}>Neutral</option></select></div>
+                </div>
+                ${isImp ? `
+                  <div class="grid grid-cols-2 gap-2">
+                    <div><label class="text-xs text-[var(--muted-foreground)]">Height (ft)</label><input id="pFt" type="number" value="${ft}" class="w-full px-2.5 py-1.5 text-sm tabular" /></div>
+                    <div><label class="text-xs text-[var(--muted-foreground)]">Inches</label><input id="pIn" type="number" value="${inch}" class="w-full px-2.5 py-1.5 text-sm tabular" /></div>
+                  </div>` : `<div><label class="text-xs text-[var(--muted-foreground)]">Height (cm)</label><input id="pCm" type="number" value="${Math.round(p.height_cm)}" class="w-full px-2.5 py-1.5 text-sm tabular" /></div>`}
+                <div class="grid grid-cols-2 gap-2">
+                  <div><label class="text-xs text-[var(--muted-foreground)]">Weight (${isImp?'lb':'kg'})</label><input id="pWeight" type="number" step="0.1" value="${wVal}" class="w-full px-2.5 py-1.5 text-sm tabular" /></div>
+                  <div><label class="text-xs text-[var(--muted-foreground)]">Goal (${isImp?'lb':'kg'})</label><input id="pGoal" type="number" step="0.1" value="${gVal}" class="w-full px-2.5 py-1.5 text-sm tabular" /></div>
+                </div>
+                <select id="pActivity" class="w-full px-2.5 py-2 text-xs"><option value="sedentary" ${p.activity==='sedentary'?'selected':''}>Sedentary</option><option value="light" ${p.activity==='light'?'selected':''}>Lightly active</option><option value="moderate" ${p.activity==='moderate'?'selected':''}>Moderately active</option><option value="active" ${p.activity==='active'?'selected':''}>Very active</option></select>
+                <select id="pPace" class="w-full px-2.5 py-2 text-xs"><option value="gentle" ${p.goal_pace==='gentle'?'selected':''}>Gentle loss (−350 kcal · Anti-yo-yo)</option><option value="steady" ${p.goal_pace==='steady'?'selected':''}>Steady loss (−500 kcal)</option><option value="maintain" ${p.goal_pace==='maintain'?'selected':''}>Maintain &amp; pace mindfully</option></select>
+                <button type="submit" class="btn-primary w-full py-2 rounded-xl text-xs font-semibold">Save Profile to Backend</button>
+              </form>
+
+              <div class="card p-4 space-y-2.5">
+                <div class="flex justify-between items-center gap-2">
+                  <h2 class="text-sm font-bold">Weight Trend</h2>
+                  <div class="flex gap-1.5">
+                    <input id="logWInput" type="number" step="0.1" value="${wVal}" class="w-20 px-2 py-1 text-xs tabular" />
+                    <button id="logWBtn" type="button" class="btn-secondary px-2.5 py-1 rounded-lg text-xs font-semibold">Log</button>
+                  </div>
+                </div>
+                <canvas id="weightChart" height="190" class="w-full block"></canvas>
+              </div>
+            </div>
+
+            <!-- Right: Health Q&A Intake + Live Gemini Health Q&A Chat -->
+            <div class="lg:col-span-7 space-y-4">
+              <form id="healthQnAForm" class="card p-4 sm:p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <h2 class="text-base font-bold">Health Q&amp;A Intake</h2>
+                    <p class="text-xs text-[var(--muted-foreground)]">Saved securely on the backend to personalize every Gemini recommendation.</p>
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  ${schema.map(q => {
+                    const val = acc.healthQnA?.[q.key] || '';
+                    if (q.type === 'select') {
+                      return `<div>
+                        <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">${esc(q.label)}</label>
+                        <select data-qna="${q.key}" class="w-full px-2.5 py-2 text-xs">
+                          <option value="">Choose…</option>
+                          ${q.options.map(o => `<option value="${esc(o)}" ${val===o?'selected':''}>${esc(o)}</option>`).join('')}
+                        </select>
+                      </div>`;
+                    }
+                    if (q.type === 'textarea') {
+                      return `<div class="sm:col-span-2">
+                        <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">${esc(q.label)}</label>
+                        <textarea data-qna="${q.key}" rows="2" placeholder="${esc(q.placeholder||'')}" class="w-full px-3 py-2 text-xs">${esc(val)}</textarea>
+                      </div>`;
+                    }
+                    return `<div>
+                      <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">${esc(q.label)}</label>
+                      <input data-qna="${q.key}" type="text" value="${esc(val)}" placeholder="${esc(q.placeholder||'')}" class="w-full px-3 py-2 text-xs" />
+                    </div>`;
+                  }).join('')}
+                </div>
+                <button type="submit" class="btn-success px-4 py-2 rounded-xl text-xs font-semibold">Save Health Q&amp;A</button>
+              </form>
+
+              <!-- Ask Gemini Health Q&A Chat -->
+              <div class="card p-4 sm:p-5 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <h2 class="text-base font-bold">Ask Health Q&amp;A Coach</h2>
+                    <p class="text-xs text-[var(--muted-foreground)]">Ask about tonight's order, sodium limits, protein pacing, or GLP-1 alternatives.</p>
+                  </div>
+                  <button id="clearChatBtn" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--error)]">Clear</button>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${['How much budget do I have tonight?', 'GLP-1 yo-yo alternative tips', 'How to cut restaurant sodium?'].map(p => `
+                    <button data-ask-preset="${esc(p)}" class="px-2.5 py-1 rounded-full text-xs border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)]">${esc(p)}</button>
+                  `).join('')}
+                </div>
+                <div id="qnaChatList" class="space-y-2 max-h-72 overflow-y-auto pr-1">
+                  ${(acc.healthChat || []).map(msg => `
+                    <div class="p-3 rounded-xl text-xs leading-relaxed ${msg.role==='user'?'ml-8 badge-primary':'mr-4 soft-panel'}">
+                      <div class="text-[11px] font-semibold mb-0.5 opacity-80">${msg.role==='user'?'You':'thirdawai Coach'} ${msg.source_mode && msg.source_mode !== 'user' ? `· ${esc(msg.source_mode)}` : ''}</div>
+                      <div>${renderMiniMarkdown(msg.content)}</div>
+                    </div>`).join('')}
+                </div>
+                <form id="qnaAskForm" class="flex gap-2">
+                  <input id="qnaQuestionInput" type="text" required placeholder="Ask a nutrition or eating-out question…" class="flex-1 px-3 py-2 text-xs" />
+                  <button type="submit" class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold shrink-0">Ask</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- TAB 7: Eateries Join & Kitchen Orders Dashboard ---
+    function renderEateriesPortal() {
+      const acc = appState.account;
+      const owned = acc?.ownedEateries || [];
+      const activeEatery = owned.find(e => e.id === appState.selectedOwnedEateryId) || owned[0] || null;
+
+      return `
+        <div class="space-y-5 fade-in">
+          <div class="card p-5 sm:p-6">
+            <div class="flex flex-col md:flex-row justify-between gap-4">
+              <div class="space-y-2 max-w-2xl">
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full badge-success">For Restaurants, Cafés &amp; Bistros</span>
+                <h1 class="text-2xl font-bold tracking-tight">Simplify orders with the <span style="color:var(--success)">awai option</span></h1>
+                <p class="text-sm text-[var(--muted-foreground)] leading-relaxed">
+                  Join thirdawai so diners can pre-select <strong>Box 1/3</strong> or <strong>Box 1/2</strong> straight from your menu. Fewer awkward mid-meal box requests, clear kitchen tickets, zero food wasted, and built-in repeat loyalty.
+                </p>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5 shrink-0 self-start">
+                <div class="soft-panel p-3 text-center"><div class="text-xl font-bold tabular">${appState.eateries.length}</div><div class="text-xs text-[var(--muted-foreground)]">Partner eateries</div></div>
+                <div class="soft-panel p-3 text-center"><div class="text-xl font-bold tabular" style="color:var(--success)">${appState.status.awaiDishCount || 0}</div><div class="text-xs text-[var(--muted-foreground)]">Awai-ready dishes</div></div>
+              </div>
+            </div>
+          </div>
+
+          ${!acc ? `
+            <div class="card p-6 text-center space-y-3">
+              <h2 class="text-base font-bold">Sign in as a Restaurant Partner to join or manage your kitchen</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Try <strong>Chef Marco</strong> (Osteria Verde demo) to see live incoming <em>order + awai</em> tickets and menu toggles immediately.</p>
+              <button id="eaterySignInBtn" class="btn-primary px-5 py-2.5 rounded-xl text-sm font-semibold">Sign In / Try Chef Marco Demo</button>
+            </div>
+          ` : `
+            ${owned.length > 0 ? `
+              <!-- Active Kitchen Dashboard -->
+              <section class="space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h2 class="text-base font-bold">My Kitchen Dashboard:</h2>
+                    ${owned.map(e => `<button data-select-owned="${e.id}" class="px-3 py-1.5 rounded-full text-xs font-semibold border ${activeEatery?.id===e.id?'badge-success border-[var(--success)]':'border-[var(--border)] bg-[var(--card)]'}">${esc(e.name)}</button>`).join('')}
+                  </div>
+                </div>
+
+                <!-- Incoming Kitchen Orders Queue -->
+                <div class="card p-5 space-y-3">
+                  <div class="flex items-center justify-between">
+                    <h3 class="text-base font-bold">Incoming Order &amp; Awai Tickets (${appState.ownedOrders.length})</h3>
+                    <button id="refreshOrdersBtn" class="btn-secondary px-3 py-1.5 rounded-lg text-xs font-semibold">Refresh</button>
+                  </div>
+                  ${appState.ownedOrders.length === 0 ? `<div class="soft-panel p-5 text-xs text-center text-[var(--muted-foreground)]">No incoming orders yet. Place a test order in the <strong>Order &amp; Awai</strong> tab!</div>` : `
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      ${appState.ownedOrders.map(o => `
+                        <div class="soft-panel p-3.5 space-y-2.5">
+                          <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-bold">${esc(o.diner_name)} · <span class="uppercase">${esc(o.dining_mode.replace('_',' '))}</span></span>
+                            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full uppercase ${o.status==='completed'?'badge-success':o.status==='ready'?'badge-primary':o.status==='prepping'?'badge-warning':'badge-error'}">${esc(o.status)}</span>
+                          </div>
+                          <div class="text-sm font-bold">${esc(o.item_name)} <span class="text-xs font-normal text-[var(--muted-foreground)]">($${Number(o.price_total).toFixed(2)})</span></div>
+                          <div class="p-2 rounded-lg text-xs font-semibold ${o.split==='whole'?'bg-[var(--card)] border border-[var(--border)]':'badge-success'}">${esc(o.kitchen_instruction)}</div>
+                          ${o.notes ? `<div class="text-xs text-[var(--muted-foreground)]">Note: "${esc(o.notes)}"</div>` : ''}
+                          <div class="flex flex-wrap gap-1.5 pt-1">
+                            ${['new','prepping','ready','completed'].map(st => `
+                              <button data-order-status="${st}" data-order-id="${o.id}" class="px-2.5 py-1 rounded-lg text-xs font-semibold border ${o.status===st?'btn-primary border-transparent':'btn-secondary'}">${st}</button>
+                            `).join('')}
+                          </div>
+                        </div>`).join('')}
+                    </div>`}
+                </div>
+
+                <!-- Menu & Awai Toggle Manager -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                  <div class="lg:col-span-7 card p-5 space-y-3">
+                    <h3 class="text-base font-bold">Menu Items &amp; Awai Option</h3>
+                    <div class="divide-y divide-[var(--border)]">
+                      ${(activeEatery?.menu || []).map(item => `
+                        <div class="py-3 flex flex-wrap items-center justify-between gap-3">
+                          <div class="min-w-0">
+                            <div class="text-sm font-semibold">${esc(item.name)} <span class="text-xs text-[var(--muted-foreground)] tabular">$${Number(item.price).toFixed(2)} · ${item.calories} kcal</span></div>
+                            <div class="text-xs text-[var(--muted-foreground)]">Default split: ${item.default_split === 'half' ? '1/2' : '1/3'}</div>
+                          </div>
+                          <div class="flex items-center gap-2 shrink-0">
+                            <button data-toggle-awai="${item.id}" data-cur="${item.awai_enabled}" class="px-3 py-1 rounded-full text-xs font-semibold ${item.awai_enabled ? 'badge-success' : 'bg-[var(--content)] text-[var(--muted-foreground)] border border-[var(--border)]'}">
+                              ${item.awai_enabled ? 'Awai ON' : 'Awai OFF'}
+                            </button>
+                            <button data-flip-split="${item.id}" data-split="${item.default_split}" class="btn-secondary px-2.5 py-1 rounded-lg text-xs">${item.default_split === 'half' ? 'Use 1/3' : 'Use 1/2'}</button>
+                            <button data-del-menu="${item.id}" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--error)] p-1">✕</button>
+                          </div>
+                        </div>`).join('')}
+                    </div>
+                  </div>
+
+                  <form id="addMenuForm" class="lg:col-span-5 card p-5 space-y-3">
+                    <h3 class="text-base font-bold">Add Dish to Menu</h3>
+                    <input id="miName" type="text" required placeholder="Dish name" class="w-full px-3 py-2 text-xs" />
+                    <input id="miDesc" type="text" placeholder="Short description" class="w-full px-3 py-2 text-xs" />
+                    <div class="grid grid-cols-3 gap-2">
+                      <input id="miPrice" type="number" step="0.5" required placeholder="Price $" value="18.5" class="px-2.5 py-2 text-xs tabular" />
+                      <input id="miCal" type="number" required placeholder="kcal" value="940" class="px-2.5 py-2 text-xs tabular" />
+                      <input id="miNa" type="number" placeholder="mg Na" value="1120" class="px-2.5 py-2 text-xs tabular" />
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                      <select id="miSplit" class="px-2.5 py-2 text-xs"><option value="third">Default 1/3 awai</option><option value="half">Default 1/2 awai</option></select>
+                      <label class="flex items-center gap-2 text-xs font-medium px-2"><input id="miAwai" type="checkbox" checked class="accent-[var(--success)]" /> Awai enabled</label>
+                    </div>
+                    <input id="miTip" type="text" placeholder="Tomorrow's reheat tip" class="w-full px-3 py-2 text-xs" />
+                    <button type="submit" class="btn-success w-full py-2 rounded-xl text-xs font-semibold">Publish Dish</button>
+                  </form>
+                </div>
+              </section>
+            ` : ''}
+
+            <!-- Join New Eatery Form -->
+            <form id="joinEateryForm" class="card p-5 space-y-3.5">
+              <h2 class="text-base font-bold">${owned.length > 0 ? 'Add Another Eatery Location' : 'Join thirdawai as a Partner Eatery'}</h2>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <input id="ejName" type="text" required placeholder="Eatery name (e.g., Sunny Tacos)" class="px-3 py-2 text-xs" />
+                <input id="ejCuisine" type="text" required placeholder="Cuisine (e.g., Mexican)" class="px-3 py-2 text-xs" />
+                <input id="ejHood" type="text" placeholder="Neighborhood" class="px-3 py-2 text-xs" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input id="ejAddress" type="text" placeholder="Street address" class="px-3 py-2 text-xs" />
+                <input id="ejPhone" type="text" placeholder="Phone number" class="px-3 py-2 text-xs" />
+              </div>
+              <input id="ejPerk" type="text" placeholder="Awai perk (e.g., Free eco-box + $1 off lunch)" value="Free compostable box + $1 off every thirdawai order" class="w-full px-3 py-2 text-xs" />
+              <div class="soft-panel p-3 space-y-2">
+                <div class="text-xs font-semibold">Starter signature dish (optional — auto-enabled with awai!)</div>
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                  <input id="ejDishName" type="text" placeholder="Dish name" class="sm:col-span-2 px-3 py-2 text-xs" />
+                  <input id="ejDishPrice" type="number" step="0.5" placeholder="Price $" value="19" class="px-2.5 py-2 text-xs tabular" />
+                  <input id="ejDishCal" type="number" placeholder="kcal" value="980" class="px-2.5 py-2 text-xs tabular" />
+                </div>
+              </div>
+              <button type="submit" class="btn-primary px-5 py-2.5 rounded-xl text-sm font-semibold">Join &amp; Launch Awai Menu</button>
+            </form>
+          `}
+        </div>
+      `;
+    }
+
+    // --- Charts ---
+    function getVar(name, fb) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fb; }
+    function drawWeightChart() {
+      const cv = document.getElementById('weightChart');
+      if (!cv || !appState.account?.weightHistory?.length) return;
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(260, cv.parentElement.clientWidth || 380);
+      const h = 190;
+      cv.width = w * dpr; cv.height = h * dpr;
+      cv.style.width = w + 'px'; cv.style.height = h + 'px';
+      const ctx = cv.getContext('2d');
+      ctx.scale(dpr, dpr);
+      const isImp = appState.account.profile.unit_system === 'imperial';
+      const conv = v => isImp ? v * 2.20462 : v;
+      const hist = appState.account.weightHistory.slice(-12);
+      const vals = hist.map(x => conv(x.weight_kg));
+      const gv = conv(appState.account.profile.goal_weight_kg);
+      const minV = Math.floor(Math.min(...vals, gv) - 3);
+      const maxV = Math.ceil(Math.max(...vals, gv) + 3);
+      const padL = 40, padR = 14, padT = 14, padB = 26;
+      const xFor = i => hist.length === 1 ? (w + padL - padR) / 2 : padL + (i / (hist.length - 1)) * (w - padL - padR);
+      const yFor = v => padT + ((maxV - v) / Math.max(1, maxV - minV)) * (h - padT - padB);
+
+      ctx.strokeStyle = getVar('--border', '#ddd');
+      ctx.fillStyle = getVar('--muted-foreground', '#666');
+      ctx.font = '12px system-ui, sans-serif';
+      for (let i = 0; i <= 3; i++) {
+        const v = minV + ((maxV - minV) * i) / 3;
+        const y = yFor(v);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+        ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        ctx.fillText(Math.round(v), padL - 6, y);
+      }
+      ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = getVar('--success', '#2f7d55');
+      ctx.beginPath(); ctx.moveTo(padL, yFor(gv)); ctx.lineTo(w - padR, yFor(gv)); ctx.stroke(); ctx.restore();
+
+      ctx.beginPath(); ctx.strokeStyle = getVar('--primary', '#c46a3a'); ctx.lineWidth = 2.4;
+      hist.forEach((pt, i) => { const x = xFor(i), y = yFor(conv(pt.weight_kg)); if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+      ctx.stroke();
+      hist.forEach((pt, i) => {
+        ctx.beginPath(); ctx.arc(xFor(i), yFor(conv(pt.weight_kg)), 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = getVar('--primary', '#c46a3a'); ctx.fill();
+      });
+    }
+
+    // --- Order & Awai Modal ---
+    function openOrderModal(eateryId, itemId) {
+      const eatery = appState.eateries.find(e => e.id === eateryId);
+      const item = eatery?.menu?.find(m => m.id === itemId);
+      if (!eatery || !item) return;
+      appState.orderDraft = {
+        eatery, item,
+        split: item.awai_enabled ? (item.default_split || 'third') : 'whole',
+        dining_mode: 'dine_in',
+        diner_name: appState.account?.user?.name || '',
+        diner_phone: '',
+        notes: '',
+        logToJournal: Boolean(appState.account),
+        mealType: 'Dinner'
+      };
+      renderOrderModal();
+      const m = document.getElementById('orderModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function renderOrderModal() {
+      const d = appState.orderDraft;
+      if (!d) return;
+      const boxFrac = d.split === 'whole' ? 0 : d.split === 'third' ? 1 / 3 : 0.5;
+      const eatFrac = 1 - boxFrac;
+      const perkDisc = (d.split !== 'whole' && String(d.eatery.awai_perk || '').includes('$1')) ? 1 : 0;
+      const total = Math.max(1, d.item.price - perkDisc).toFixed(2);
+      const savedVal = (d.item.price * boxFrac + perkDisc).toFixed(2);
+
+      document.getElementById('orderModalBody').innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="text-xs font-semibold" style="color:var(--success)">${esc(d.eatery.name)} · Simplified Awai Order</div>
+            <h2 class="text-base font-bold">${esc(d.item.name)}</h2>
+          </div>
+          <button id="closeOrderModalBtn" class="text-[var(--muted-foreground)] p-1 text-sm font-semibold">✕</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button data-od-mode="dine_in" class="py-2 rounded-lg text-xs font-semibold border ${d.dining_mode==='dine_in'?'badge-primary border-[var(--primary)]':'btn-secondary'}">Dine-In Table</button>
+          <button data-od-mode="pickup" class="py-2 rounded-lg text-xs font-semibold border ${d.dining_mode==='pickup'?'badge-primary border-[var(--primary)]':'btn-secondary'}">Pickup Order</button>
+        </div>
+
+        ${d.item.awai_enabled ? `
+          <div class="grid grid-cols-3 gap-2">
+            ${[['whole','Whole Plate','Full meal now'],['third','1/3 Awai','Box 1/3 at kitchen'],['half','1/2 Awai','Split 50/50']].map(([k,t,sub]) => `
+              <button data-od-split="${k}" class="p-2.5 rounded-xl border text-left transition ${d.split===k?'badge-success border-[var(--success)]':'bg-[var(--content)] border-[var(--border)]'}">
+                <div class="text-xs font-bold">${t}</div>
+                <div class="text-[11px] opacity-80">${sub}</div>
+              </button>
+            `).join('')}
+          </div>` : `<div class="soft-panel p-2.5 text-xs text-[var(--muted-foreground)]">This dish is served whole plate only.</div>`}
+
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="soft-panel p-2.5"><div class="text-sm font-bold tabular">${Math.round(d.item.calories*eatFrac)}</div><div class="text-[11px] text-[var(--muted-foreground)]">kcal now</div></div>
+          <div class="soft-panel p-2.5"><div class="text-sm font-bold tabular" style="color:var(--success)">${Math.round(d.item.calories*boxFrac)}</div><div class="text-[11px] text-[var(--muted-foreground)]">kcal boxed</div></div>
+          <div class="soft-panel p-2.5"><div class="text-sm font-bold tabular" style="color:var(--success)">$${savedVal}</div><div class="text-[11px] text-[var(--muted-foreground)]">lunch value</div></div>
+        </div>
+
+        <div class="p-2.5 rounded-xl text-xs ${d.split==='whole'?'soft-panel':'badge-success'}">
+          <strong>Kitchen ticket preview:</strong> ${d.split === 'whole' ? 'Standard full plate.' : d.split === 'third' ? 'Plate 2/3 hot now; box 1/3 separately with lid for tomorrow’s lunch.' : 'Split 50/50 into dine-in & sealed lunch container.'}
+          ${perkDisc ? ` <strong>($1 awai discount applied!)</strong>` : ''}
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <input id="odName" type="text" value="${esc(d.diner_name)}" placeholder="Your name" class="px-3 py-2 text-xs" />
+          <input id="odPhone" type="text" value="${esc(d.diner_phone)}" placeholder="Phone (optional)" class="px-3 py-2 text-xs" />
+        </div>
+        <input id="odNotes" type="text" value="${esc(d.notes)}" placeholder="Allergy or prep note (e.g., dressing on side)" class="w-full px-3 py-2 text-xs" />
+
+        ${appState.account ? `
+          <label class="flex items-center gap-2 text-xs">
+            <input id="odLogCheck" type="checkbox" ${d.logToJournal?'checked':''} class="accent-[var(--success)]" />
+            Auto-log eaten portion today &amp; save boxed portion to Tomorrow's Lunchbox
+          </label>` : `<div class="text-xs text-[var(--muted-foreground)]">Sign in first if you want this order auto-logged to your Health Q&amp;A journal &amp; Lunchbox.</div>`}
+
+        <button id="submitOrderBtn" class="btn-success w-full py-2.5 rounded-xl text-sm font-semibold">Send Order to ${esc(d.eatery.name)} · $${total}</button>
+      `;
+
+      document.getElementById('closeOrderModalBtn').onclick = closeOrderModal;
+      document.querySelectorAll('[data-od-mode]').forEach(b => b.onclick = () => { d.dining_mode = b.dataset.odMode; renderOrderModal(); });
+      document.querySelectorAll('[data-od-split]').forEach(b => b.onclick = () => { d.split = b.dataset.odSplit; renderOrderModal(); });
+      document.getElementById('odName').oninput = e => d.diner_name = e.target.value;
+      document.getElementById('odPhone').oninput = e => d.diner_phone = e.target.value;
+      document.getElementById('odNotes').oninput = e => d.notes = e.target.value;
+      const logChk = document.getElementById('odLogCheck');
+      if (logChk) logChk.onchange = e => d.logToJournal = e.target.checked;
+      document.getElementById('submitOrderBtn').onclick = async () => {
+        try {
+          const res = await api(`/api/eateries/${d.eatery.id}/orders`, {
+            method: 'POST',
+            body: JSON.stringify({
+              menu_item_id: d.item.id,
+              split: d.split,
+              dining_mode: d.dining_mode,
+              diner_name: d.diner_name || 'Guest Diner',
+              diner_phone: d.diner_phone,
+              notes: d.notes,
+              logToJournal: d.logToJournal,
+              mealType: d.mealType
+            })
+          });
+          if (res.account) appState.account = res.account;
+          if (appState.selectedOwnedEateryId === d.eatery.id) await loadOwnedOrders();
+          closeOrderModal();
+          showToast(`Order sent to ${d.eatery.name}! ${d.split !== 'whole' ? 'Kitchen will box your ' + (d.split==='third'?'1/3':'1/2') + '.' : ''}`);
+          render();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      };
+    }
+
+    function closeOrderModal() {
+      const m = document.getElementById('orderModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    // --- Event Binding ---
+    function bindEvents() {
+      document.querySelectorAll('[data-go]').forEach(el => el.onclick = () => {
+        appState.tab = el.dataset.go;
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      ['heroSignInBtn', 'logSignInBtn', 'profileSignInBtn', 'eaterySignInBtn'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.onclick = openAuthModal;
+      });
+      ['openAddMealBtn', 'openAddMealBtnLog'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.onclick = openAddMealModal;
+      });
+
+      // Order & Awai
+      document.querySelectorAll('[data-cuisine]').forEach(b => b.onclick = async () => {
+        appState.cuisineFilter = b.dataset.cuisine;
+        await refreshEateries();
+        render();
+      });
+      const es = document.getElementById('eaterySearchInput');
+      if (es) es.oninput = async e => {
+        appState.eaterySearch = e.target.value;
+        await refreshEateries();
+        render();
+      };
+      document.querySelectorAll('[data-order-eatery]').forEach(b => b.onclick = () => openOrderModal(b.dataset.orderEatery, b.dataset.orderItem));
+      document.querySelectorAll('[data-manage-eatery]').forEach(b => b.onclick = async () => {
+        appState.selectedOwnedEateryId = b.dataset.manageEatery;
+        appState.tab = 'eateries';
+        await loadOwnedOrders();
+        render();
+      });
+
+      // Snap
+      const dz = document.getElementById('dropZone');
+      const fi = document.getElementById('photoFileInput');
+      if (dz && fi) {
+        dz.onclick = () => fi.click();
+        fi.onchange = e => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          const r = new FileReader();
+          r.onload = ev => {
+            appState.snap.imageDataUrl = ev.target.result;
+            appState.snap.selectedSampleId = null;
+            appState.snap.analysis = null;
+            render();
+          };
+          r.readAsDataURL(f);
+        };
+      }
+      document.querySelectorAll('[data-sample]').forEach(b => b.onclick = () => {
+        const id = b.dataset.sample;
+        appState.snap.selectedSampleId = id;
+        appState.snap.imageDataUrl = SAMPLE_PHOTOS[id];
+        appState.snap.menuPrice = id === 'pasta' ? 22.5 : id === 'salmon' ? 19.0 : 18.5;
+        appState.snap.analysis = null;
+        render();
+      });
+      const smt = document.getElementById('snapMealType'); if (smt) smt.onchange = e => appState.snap.mealType = e.target.value;
+      const sp = document.getElementById('snapPrice'); if (sp) sp.oninput = e => appState.snap.menuPrice = Number(e.target.value) || 0;
+      const sn = document.getElementById('snapNote'); if (sn) sn.oninput = e => appState.snap.userNote = e.target.value;
+      const askG = document.getElementById('askGeminiBtn');
+      if (askG) askG.onclick = async () => {
+        appState.snap.isAnalyzing = true; render();
+        try {
+          const res = await api('/api/analyze-meal', {
+            method: 'POST',
+            body: JSON.stringify({
+              imageDataUrl: appState.snap.imageDataUrl,
+              sampleId: appState.snap.selectedSampleId,
+              mealType: appState.snap.mealType,
+              menuPrice: appState.snap.menuPrice,
+              userNote: appState.snap.userNote
+            })
+          });
+          appState.snap.analysis = res;
+          appState.snap.chosenSplit = res.recommended;
+        } catch (err) { showToast(err.message, 'error'); }
+        finally { appState.snap.isAnalyzing = false; render(); }
+      };
+      document.querySelectorAll('[data-split]').forEach(b => b.onclick = () => { appState.snap.chosenSplit = b.dataset.split; render(); });
+      const csb = document.getElementById('commitSnapBtn');
+      if (csb) csb.onclick = async () => {
+        if (!appState.account) return openAuthModal();
+        const a = appState.snap.analysis;
+        const split = appState.snap.chosenSplit || a.recommended;
+        const boxFrac = split === 'whole' ? 0 : split === 'third' ? 1/3 : 0.5;
+        const eatFrac = 1 - boxFrac;
+        const payload = {
+          type: appState.snap.mealType,
+          name: `${a.title}${split==='whole'?'':split==='third'?' (2/3 eaten)':' (1/2 eaten)'}`,
+          calories: Math.round(a.calories * eatFrac),
+          protein: Math.round(a.protein * eatFrac),
+          carbs: Math.round(a.carbs * eatFrac),
+          fat: Math.round(a.fat * eatFrac),
+          satFat: +(a.satFat * eatFrac).toFixed(1),
+          fiber: +(a.fiber * eatFrac).toFixed(1),
+          sodium: Math.round(a.sodium * eatFrac),
+          source: boxFrac > 0 ? 'thirdawai' : 'logged'
+        };
+        if (boxFrac > 0) {
+          payload.lunchboxItem = {
+            name: a.title,
+            fractionLabel: split === 'third' ? '1/3 boxed' : '1/2 boxed',
+            calories: Math.round(a.calories * boxFrac),
+            protein: Math.round(a.protein * boxFrac),
+            carbs: Math.round(a.carbs * boxFrac),
+            fat: Math.round(a.fat * boxFrac),
+            satFat: +(a.satFat * boxFrac).toFixed(1),
+            fiber: +(a.fiber * boxFrac).toFixed(1),
+            sodium: Math.round(a.sodium * boxFrac),
+            moneySaved: +(Number(a.price || 18) * boxFrac).toFixed(2),
+            weightOz: +((a.weightOz || 14) * boxFrac).toFixed(1),
+            storageTip: a.storageTip || '',
+            imageUrl: appState.snap.selectedSampleId ? SAMPLE_PHOTOS[appState.snap.selectedSampleId] : ''
+          };
+        }
+        try {
+          appState.account = await api('/api/meals', { method: 'POST', body: JSON.stringify(payload) });
+          appState.tab = 'today';
+          showToast(boxFrac > 0 ? 'Logged & saved leftover to tomorrow’s lunchbox!' : 'Logged full meal!');
+          render();
+        } catch (err) { showToast(err.message, 'error'); }
+      };
+
+      // Log & Lunchbox
+      document.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { appState.selectedDay = b.dataset.day; render(); });
+      document.querySelectorAll('[data-del-meal]').forEach(b => b.onclick = async () => {
+        appState.account = await api(`/api/meals/${b.dataset.delMeal}`, { method: 'DELETE' }); render(); showToast('Meal removed');
+      });
+      document.querySelectorAll('[data-eat-lb]').forEach(b => b.onclick = async () => {
+        appState.account = await api(`/api/lunchbox/${b.dataset.eatLb}/eat`, { method: 'POST' }); render(); showToast('Moved lunchbox item to today’s lunch!');
+      });
+      document.querySelectorAll('[data-del-lb]').forEach(b => b.onclick = async () => {
+        appState.account = await api(`/api/lunchbox/${b.dataset.delLb}`, { method: 'DELETE' }); render(); showToast('Removed from lunchbox', 'warning');
+      });
+
+      // AI Plan
+      document.querySelectorAll('[data-dining]').forEach(b => b.onclick = () => { appState.planDiningOut = b.dataset.dining; appState.mealPlan = null; render(); });
+      const gpb = document.getElementById('genPlanBtn');
+      if (gpb) gpb.onclick = async () => {
+        try {
+          appState.mealPlan = await api('/api/meal-plan', { method: 'POST', body: JSON.stringify({ diningOut: appState.planDiningOut }) });
+          render();
+          showToast('Meal plan ready!');
+        } catch (err) { showToast(err.message, 'error'); }
+      };
+
+      // Profile & Health Q&A
+      document.querySelectorAll('[data-unit]').forEach(b => b.onclick = async () => {
+        const p = appState.account.profile;
+        appState.account = await api('/api/profile', { method: 'PUT', body: JSON.stringify({ ...p, name: appState.account.user.name, unit_system: b.dataset.unit }) });
+        render();
+      });
+      const pf = document.getElementById('profileForm');
+      if (pf) pf.onsubmit = async e => {
+        e.preventDefault();
+        const imp = appState.account.profile.unit_system === 'imperial';
+        const body = {
+          name: document.getElementById('pName').value.trim(),
+          age: Number(document.getElementById('pAge').value),
+          sex: document.getElementById('pSex').value,
+          height_cm: imp ? (Number(document.getElementById('pFt').value)*12 + Number(document.getElementById('pIn').value)) * 2.54 : Number(document.getElementById('pCm').value),
+          weight_kg: imp ? Number(document.getElementById('pWeight').value) / 2.20462 : Number(document.getElementById('pWeight').value),
+          goal_weight_kg: imp ? Number(document.getElementById('pGoal').value) / 2.20462 : Number(document.getElementById('pGoal').value),
+          activity: document.getElementById('pActivity').value,
+          goal_pace: document.getElementById('pPace').value,
+          unit_system: appState.account.profile.unit_system
+        };
+        appState.account = await api('/api/profile', { method: 'PUT', body: JSON.stringify(body) });
+        render();
+        showToast('Profile saved & USDA targets recalculated!');
+      };
+      const lwb = document.getElementById('logWBtn');
+      if (lwb) lwb.onclick = async () => {
+        const raw = Number(document.getElementById('logWInput').value);
+        if (!raw) return;
+        const kg = appState.account.profile.unit_system === 'imperial' ? raw / 2.20462 : raw;
+        appState.account = await api('/api/weight', { method: 'POST', body: JSON.stringify({ weight_kg: kg }) });
+        render(); showToast('Weight logged!');
+      };
+      const qf = document.getElementById('healthQnAForm');
+      if (qf) qf.onsubmit = async e => {
+        e.preventDefault();
+        const answers = {};
+        qf.querySelectorAll('[data-qna]').forEach(el => answers[el.dataset.qna] = el.value);
+        appState.account = await api('/api/health-qna', { method: 'PUT', body: JSON.stringify({ answers }) });
+        showToast('Health Q&A saved to backend!');
+      };
+      document.querySelectorAll('[data-ask-preset]').forEach(b => b.onclick = () => {
+        document.getElementById('qnaQuestionInput').value = b.dataset.askPreset;
+        document.getElementById('qnaAskForm').requestSubmit();
+      });
+      const qaf = document.getElementById('qnaAskForm');
+      if (qaf) qaf.onsubmit = async e => {
+        e.preventDefault();
+        const inp = document.getElementById('qnaQuestionInput');
+        const q = inp.value.trim();
+        if (!q) return;
+        inp.value = '';
+        try {
+          const res = await api('/api/health-qna/ask', { method: 'POST', body: JSON.stringify({ question: q }) });
+          appState.account.healthChat = res.healthChat;
+          render();
+          const list = document.getElementById('qnaChatList');
+          if (list) list.scrollTop = list.scrollHeight;
+        } catch (err) { showToast(err.message, 'error'); }
+      };
+      const cc = document.getElementById('clearChatBtn');
+      if (cc) cc.onclick = async () => {
+        await api('/api/health-qna/messages', { method: 'DELETE' });
+        appState.account.healthChat = []; render();
+      };
+
+      // Eateries Partner Dashboard
+      document.querySelectorAll('[data-select-owned]').forEach(b => b.onclick = async () => {
+        appState.selectedOwnedEateryId = b.dataset.selectOwned;
+        await loadOwnedOrders(); render();
+      });
+      const ro = document.getElementById('refreshOrdersBtn');
+      if (ro) ro.onclick = async () => { await loadOwnedOrders(); render(); showToast('Orders refreshed'); };
+      document.querySelectorAll('[data-order-status]').forEach(b => b.onclick = async () => {
+        await api(`/api/eateries/${appState.selectedOwnedEateryId}/orders/${b.dataset.orderId}`, {
+          method: 'PATCH', body: JSON.stringify({ status: b.dataset.orderStatus })
+        });
+        await loadOwnedOrders(); render(); showToast(`Order marked ${b.dataset.orderStatus}`);
+      });
+      document.querySelectorAll('[data-toggle-awai]').forEach(b => b.onclick = async () => {
+        const res = await api(`/api/eateries/${appState.selectedOwnedEateryId}/menu/${b.dataset.toggleAwai}`, {
+          method: 'PATCH', body: JSON.stringify({ awai_enabled: b.dataset.cur === '1' ? 0 : 1 })
+        });
+        appState.account = res.account; await refreshEateries(); render(); showToast('Awai option updated');
+      });
+      document.querySelectorAll('[data-flip-split]').forEach(b => b.onclick = async () => {
+        const res = await api(`/api/eateries/${appState.selectedOwnedEateryId}/menu/${b.dataset.flipSplit}`, {
+          method: 'PATCH', body: JSON.stringify({ default_split: b.dataset.split === 'half' ? 'third' : 'half' })
+        });
+        appState.account = res.account; await refreshEateries(); render();
+      });
+      document.querySelectorAll('[data-del-menu]').forEach(b => b.onclick = async () => {
+        const res = await api(`/api/eateries/${appState.selectedOwnedEateryId}/menu/${b.dataset.delMenu}`, { method: 'DELETE' });
+        appState.account = res.account; await refreshEateries(); render(); showToast('Dish removed');
+      });
+      const amf = document.getElementById('addMenuForm');
+      if (amf) amf.onsubmit = async e => {
+        e.preventDefault();
+        const res = await api(`/api/eateries/${appState.selectedOwnedEateryId}/menu`, {
+          method: 'POST',
+          body: JSON.stringify({
+            name: document.getElementById('miName').value.trim(),
+            description: document.getElementById('miDesc').value.trim(),
+            price: Number(document.getElementById('miPrice').value),
+            calories: Number(document.getElementById('miCal').value),
+            sodium: Number(document.getElementById('miNa').value),
+            default_split: document.getElementById('miSplit').value,
+            awai_enabled: document.getElementById('miAwai').checked,
+            reheat_tip: document.getElementById('miTip').value.trim()
+          })
+        });
+        appState.account = res.account; await refreshEateries(); render(); showToast('Dish added with awai option!');
+      };
+      const jef = document.getElementById('joinEateryForm');
+      if (jef) jef.onsubmit = async e => {
+        e.preventDefault();
+        const dName = document.getElementById('ejDishName').value.trim();
+        const res = await api('/api/eateries/join', {
+          method: 'POST',
+          body: JSON.stringify({
+            name: document.getElementById('ejName').value.trim(),
+            cuisine: document.getElementById('ejCuisine').value.trim(),
+            neighborhood: document.getElementById('ejHood').value.trim(),
+            address: document.getElementById('ejAddress').value.trim(),
+            phone: document.getElementById('ejPhone').value.trim(),
+            awai_perk: document.getElementById('ejPerk').value.trim(),
+            starterDish: dName ? { name: dName, price: Number(document.getElementById('ejDishPrice').value), calories: Number(document.getElementById('ejDishCal').value) } : null
+          })
+        });
+        appState.account = res.account;
+        appState.selectedOwnedEateryId = res.eatery.id;
+        appState.status.eateryCount = (appState.status.eateryCount || 0) + 1;
+        await Promise.all([refreshEateries(), loadOwnedOrders()]);
+        render();
+        showToast(`${res.eatery.name} joined thirdawai!`);
+      };
+
+      if (appState.tab === 'profile' && appState.account) requestAnimationFrame(drawWeightChart);
+    }
+
+    function render() {
+      updateChrome();
+      const main = document.getElementById('appMain');
+      if (appState.tab === 'today') main.innerHTML = renderToday();
+      else if (appState.tab === 'order') main.innerHTML = renderOrderView();
+      else if (appState.tab === 'snap') main.innerHTML = renderSnapView();
+      else if (appState.tab === 'log') main.innerHTML = renderLogView();
+      else if (appState.tab === 'plan') main.innerHTML = renderPlanView();
+      else if (appState.tab === 'profile') main.innerHTML = renderProfileView();
+      else if (appState.tab === 'eateries') main.innerHTML = renderEateriesPortal();
+      bindEvents();
+    }
+
+    // --- Modals ---
+    function openAuthModal() {
+      document.getElementById('authError').classList.add('hidden');
+      const m = document.getElementById('authModal'); m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeAuthModal() {
+      const m = document.getElementById('authModal'); m.classList.add('hidden'); m.classList.remove('flex');
+    }
+    function setAuthMode(mode) {
+      appState.authMode = mode;
+      const isReg = mode === 'register';
+      document.getElementById('authNameWrap').classList.toggle('hidden', !isReg);
+      document.getElementById('authRoleWrap').classList.toggle('hidden', !isReg);
+      document.getElementById('demoSignInBox').classList.toggle('hidden', isReg);
+      document.getElementById('authSubmitBtn').textContent = isReg ? 'Create Account' : 'Sign In';
+      document.getElementById('authTabLogin').className = `py-1.5 rounded-lg font-semibold ${!isReg?'bg-[var(--card)] shadow-sm':'text-[var(--muted-foreground)]'}`;
+      document.getElementById('authTabRegister').className = `py-1.5 rounded-lg font-semibold ${isReg?'bg-[var(--card)] shadow-sm':'text-[var(--muted-foreground)]'}`;
+    }
+
+    async function doLogin(email, password) {
+      appState.account = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
+      if (appState.account.ownedEateries?.length) {
+        appState.selectedOwnedEateryId = appState.account.ownedEateries[0].id;
+        await loadOwnedOrders();
+      }
+      await refreshEateries();
+      closeAuthModal();
+      render();
+      showToast(`Signed in as ${appState.account.user.name}`);
+    }
+
+    function openAddMealModal() {
+      const chips = document.getElementById('quickAddChips');
+      chips.innerHTML = QUICK_ADD_MEALS.map((q, i) => `<button type="button" data-q="${i}" class="px-2.5 py-1 rounded-full text-xs border border-[var(--border)] bg-[var(--content)]">${esc(q.name)} · ${q.calories}</button>`).join('');
+      chips.querySelectorAll('[data-q]').forEach(b => b.onclick = () => {
+        const q = QUICK_ADD_MEALS[Number(b.dataset.q)];
+        document.getElementById('mName').value = q.name; document.getElementById('mType').value = q.type;
+        document.getElementById('mCalories').value = q.calories; document.getElementById('mProtein').value = q.protein;
+        document.getElementById('mCarbs').value = q.carbs; document.getElementById('mFat').value = q.fat;
+        document.getElementById('mFiber').value = q.fiber; document.getElementById('mSodium').value = q.sodium;
+        document.getElementById('mSatFat').value = q.satFat;
+      });
+      const m = document.getElementById('addMealModal'); m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    // Wire static controls
+    document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => { appState.tab = b.dataset.tab; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    document.getElementById('brandBtn').onclick = () => { appState.tab = 'today'; render(); };
+    document.getElementById('authNavBtn').onclick = async () => {
+      if (appState.account?.user) {
+        await api('/api/auth/logout', { method: 'POST' });
+        appState.account = null; appState.ownedOrders = []; appState.selectedOwnedEateryId = null;
+        await refreshEateries(); render(); showToast('Signed out');
+      } else openAuthModal();
+    };
+    document.getElementById('closeAuthBtn').onclick = closeAuthModal;
+    document.getElementById('authTabLogin').onclick = () => setAuthMode('login');
+    document.getElementById('authTabRegister').onclick = () => setAuthMode('register');
+    document.getElementById('demoDinerBtn').onclick = () => doLogin('alex@thirdawai.com', 'thirdawai123').catch(e => showToast(e.message, 'error'));
+    document.getElementById('demoChefBtn').onclick = async () => {
+      try { await doLogin('chef@osteriaverde.com', 'kitchen123'); appState.tab = 'eateries'; render(); }
+      catch (e) { showToast(e.message, 'error'); }
+    };
+    document.getElementById('authForm').onsubmit = async e => {
+      e.preventDefault();
+      const errBox = document.getElementById('authError'); errBox.classList.add('hidden');
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      try {
+        if (appState.authMode === 'login') await doLogin(email, password);
+        else {
+          appState.account = await api('/api/auth/register', {
+            method: 'POST',
+            body: JSON.stringify({ name: document.getElementById('authName').value.trim(), email, password, role: document.getElementById('authRole').value })
+          });
+          closeAuthModal();
+          appState.tab = 'profile';
+          render();
+          showToast('Account created — complete your Health Q&A!');
+        }
+      } catch (err) {
+        errBox.textContent = err.message; errBox.classList.remove('hidden');
+      }
+    };
+
+    document.getElementById('openGeminiBtn').onclick = () => {
+      const g = appState.status.gemini || {};
+      document.getElementById('geminiServerCard').innerHTML = g.serverKeyConfigured
+        ? `<div class="font-semibold" style="color:var(--success)">✓ Server GEMINI_API_KEY active (${esc(g.model)})</div><div>All meal photo analyses, Health Q&amp;A chats, and meal plans run live on the backend without exposing any API key to browsers.</div>`
+        : `<div class="font-semibold" style="color:var(--warning)">Server GEMINI_API_KEY not set in .env yet</div><div>Add <code>GEMINI_API_KEY=your_key</code> to <code>.env</code> and restart the server for live <code>${esc(g.model)}</code> responses across all users. Currently using the built-in USDA fallback engine.</div>`;
+      document.getElementById('devKeyInput').value = appState.devGeminiKey;
+      const m = document.getElementById('geminiModal'); m.classList.remove('hidden'); m.classList.add('flex');
+    };
+    document.getElementById('closeGeminiBtn').onclick = () => { const m = document.getElementById('geminiModal'); m.classList.add('hidden'); m.classList.remove('flex'); };
+    document.getElementById('saveDevKeyBtn').onclick = () => {
+      appState.devGeminiKey = document.getElementById('devKeyInput').value.trim();
+      if (appState.devGeminiKey) sessionStorage.setItem(DEV_KEY_STORAGE, appState.devGeminiKey);
+      else sessionStorage.removeItem(DEV_KEY_STORAGE);
+      document.getElementById('geminiModal').classList.add('hidden');
+      document.getElementById('geminiModal').classList.remove('flex');
+      render(); showToast(appState.devGeminiKey ? 'Test key saved for this tab' : 'Using server default');
+    };
+    document.getElementById('clearDevKeyBtn').onclick = () => {
+      appState.devGeminiKey = ''; sessionStorage.removeItem(DEV_KEY_STORAGE);
+      document.getElementById('devKeyInput').value = '';
+      document.getElementById('geminiModal').classList.add('hidden');
+      document.getElementById('geminiModal').classList.remove('flex');
+      render();
+    };
+
+    document.getElementById('closeAddMealBtn').onclick = () => { const m = document.getElementById('addMealModal'); m.classList.add('hidden'); m.classList.remove('flex'); };
+    document.getElementById('cancelAddMealBtn').onclick = () => { const m = document.getElementById('addMealModal'); m.classList.add('hidden'); m.classList.remove('flex'); };
+    document.getElementById('manualMealForm').onsubmit = async e => {
+      e.preventDefault();
+      if (!appState.account) return openAuthModal();
+      appState.account = await api('/api/meals', {
+        method: 'POST',
+        body: JSON.stringify({
+          date: appState.tab === 'log' ? appState.selectedDay : dateKey(0),
+          type: document.getElementById('mType').value,
+          name: document.getElementById('mName').value.trim(),
+          calories: Number(document.getElementById('mCalories').value),
+          protein: Number(document.getElementById('mProtein').value),
+          carbs: Number(document.getElementById('mCarbs').value),
+          fat: Number(document.getElementById('mFat').value),
+          fiber: Number(document.getElementById('mFiber').value),
+          sodium: Number(document.getElementById('mSodium').value),
+          satFat: Number(document.getElementById('mSatFat').value)
+        })
+      });
+      document.getElementById('addMealModal').classList.add('hidden');
+      document.getElementById('addMealModal').classList.remove('flex');
+      e.target.reset(); render(); showToast('Meal saved to backend!');
+    };
+
+    ['authModal', 'geminiModal', 'orderModal', 'addMealModal'].forEach(id => {
+      const m = document.getElementById(id);
+      m.onclick = e => { if (e.target === m) { m.classList.add('hidden'); m.classList.remove('flex'); } };
+    });
+    window.addEventListener('resize', () => { if (appState.tab === 'profile' && appState.account) drawWeightChart(); });
+
+    bootstrap();
+  </script>
+</body>
+</html>
